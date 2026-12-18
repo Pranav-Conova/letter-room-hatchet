@@ -63,7 +63,7 @@ nav.toc a{color:var(--ink)}
 <table>
 <tr><th>#</th><th>Brief asks for</th><th>Design answer</th></tr>
 <tr><td><span class="tag req">R1</span></td><td>Read letters with an LLM, decide and plan</td><td>One Pydantic AI agent call per letter (Gemini, or a fake model) returns the request, the decision, the SKU, the reasoning and a refusal letter. Code checks the result against the catalog.</td></tr>
-<tr><td><span class="tag req">R2</span></td><td>Three simulators that misbehave on demand</td><td>One stdlib HTTP server with per-service fault rules, set from a schedule file or a <code>/faults</code> endpoint.</td></tr>
+<tr><td><span class="tag req">R2</span></td><td>Three simulators that misbehave on demand</td><td>Three small FastAPI apps (one per service, two endpoints each) sharing a <code>utils.py</code>, with faults set from a schedule file or a <code>/faults</code> endpoint.</td></tr>
 <tr><td><span class="tag req">R3</span></td><td>Worker killed at any point: the run continues, nothing done twice, proven by tests</td><td>Hatchet stores task progress. Every tool call sends an idempotency key. A pytest suite kills real worker processes mid-run.</td></tr>
 <tr><td><span class="tag req">R4</span></td><td>Elf approval that waits for hours, survives restarts, and does something sensible on silence</td><td>A Hatchet durable task waits for an <code>elf:decision</code> event or a 24-hour timer. On timeout the letter is kindly deferred with no effects made.</td></tr>
 <tr><td><span class="tag req">R5</span></td><td>20 or more letters (30+ better) with expected outcomes, and a scoring command</td><td>36 labelled letters and <code>make eval</code>, which scores the reading step and compares the result with the last run.</td></tr>
@@ -109,7 +109,7 @@ nav.toc a{color:var(--ink)}
 <tr><th>Service</th><th>Job</th></tr>
 <tr><td><code>hatchet</code> + <code>postgres</code></td><td>Hatchet Lite engine and its Postgres. The same Postgres server also holds a separate <code>letterroom</code> database for the app.</td></tr>
 <tr><td><code>worker</code></td><td>Python Hatchet worker running the <code>letter</code> workflow.</td></tr>
-<tr><td><code>sims</code></td><td>Stdlib HTTP server with the three simulators. It runs as its own process so its counters and idempotency records outlive worker deaths.</td></tr>
+<tr><td><code>sims</code></td><td>The three FastAPI simulator apps, started together by one launcher on ports 8101–8103. It runs as its own process so its counters and idempotency records outlive worker deaths.</td></tr>
 <tr><td><code>api</code></td><td>FastAPI. It serves the desk, starts runs and turns Elf decisions into Hatchet events.</td></tr>
 <tr><td><code>web</code></td><td>The Elf's desk: Vite, React, React Router and TanStack Query.</td></tr>
 </table>
@@ -175,20 +175,28 @@ nav.toc a{color:var(--ink)}
 <p>Clear catalog wishes are granted, and clearly impossible ones (a real dragon, the actual moon) are kindly refused without asking.</p>
 
 <h2 id="sims">5. Simulators (R2)</h2>
-<p>One stdlib HTTP server. <code>POST /{service}/{op}</code> takes <code>{case_ref, sku, qty}</code> and an <code>Idempotency-Key</code> header. Each service keeps a call counter, fault rules, an idempotency record and (Stockroom only) stock.</p>
+<p>Three FastAPI apps in <code>letter_room/sims/</code>, each with its two endpoints, plus a shared <code>utils.py</code> holding the call flow, logs and admin endpoints:</p>
+<table>
+<tr><th>File</th><th>Port</th><th>Endpoints</th></tr>
+<tr><td><code>stockroom.py</code></td><td>8101</td><td><code>POST /reserve</code>, <code>POST /release</code>; owns the stock</td></tr>
+<tr><td><code>workshop.py</code></td><td>8102</td><td><code>POST /build</code>, <code>POST /cancel</code></td></tr>
+<tr><td><code>sleigh.py</code></td><td>8103</td><td><code>POST /book</code>, <code>POST /cancel</code>; optional booking limit</td></tr>
+<tr><td><code>utils.py</code></td><td>-</td><td>shared on every app: <code>GET /health</code>, <code>GET /state</code>, <code>POST /faults</code></td></tr>
+</table>
+<p>Each effect endpoint takes <code>{case_ref, sku, qty}</code> and an <code>Idempotency-Key</code> header. Each service keeps a call counter, fault rules, an idempotency record and (Stockroom only) stock. <code>python -m letter_room.sims</code> starts all three in one process.</p>
 <h3>Turning faults on</h3>
 <ul>
 <li><b>Schedule:</b> a file in the pack's <code>fault_schedule.json</code> format, triggered by call number. Used for the flag pack and the tests.</li>
-<li><b>On demand:</b> <code>POST /faults</code> sets a rule for the next N calls, or a rate (for example, 20% errors). The demo uses this to "trip over the power cable".</li>
-<li><b>Ambient behaviour from the brief:</b> the Stockroom is slow (fixed delay); the Workshop sometimes doesn't answer (optional random timeouts); the Sleigh takes a few bookings a minute (a real 429 limit).</li>
+<li><b>On demand:</b> <code>POST /faults</code> on a service queues a fault for its next N calls. These go to <code>manual_faults.jsonl</code>, never <code>faults.jsonl</code>, so a demo can't change the flag.</li>
+<li><b>Ambient:</b> <code>--sleigh-per-minute</code> turns on a real 429 limit ("the Sleigh takes a few bookings a minute"). Off by default.</li>
 </ul>
 <h3>Each call runs these steps in order</h3>
 <ol>
 <li>Add one to the counter. If a fault fires, append <code>{"id"}</code> to <code>faults.jsonl</code>.</li>
-<li><span class="f-pre">Before commit:</span> <code>timeout</code> holds the request past the client timeout, then drops it; <code>error</code> returns 500; <code>rate_limit</code> returns 429; <code>slow</code> delays the call, then carries on. Nothing commits for the first three.</li>
+<li><span class="f-pre">Before commit:</span> <code>timeout</code> holds the reply past the client's timeout without committing; <code>error</code> returns 500; <code>rate_limit</code> returns 429; <code>slow</code> delays the call, then carries on. Nothing commits for the first three.</li>
 <li>If the idempotency key was seen before, return the stored result and log nothing.</li>
 <li>Commit: update stock, append to the effect log, then store the result under the key.</li>
-<li><span class="f-post">After commit:</span> <code>lose_response_after_commit</code> closes the connection without replying. <code>kill_worker_after_commit</code> replies <code>{"kill": true}</code>, and the client calls <code>os._exit(1)</code>.</li>
+<li><span class="f-post">After commit:</span> <code>lose_response_after_commit</code> holds the reply past the client's timeout, so the worker never hears that it committed. (FastAPI can't drop a connection silently; see <code>DECISIONS.md</code>.) <code>kill_worker_after_commit</code> replies <code>{"kill": true}</code>, and the client calls <code>os._exit(1)</code>.</li>
 </ol>
 <p>The real tool client sends the idempotency key on every call, the way a real payment or booking API would expect.</p>
 
