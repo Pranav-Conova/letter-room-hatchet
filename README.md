@@ -153,6 +153,10 @@ docker compose up -d --build worker
 # Run unit & API tests
 .venv\Scripts\python -m pytest -v
 
+# Run the 36-letter reader evaluation (fake baseline, or gemini with GOOGLE_API_KEY)
+.venv\Scripts\python scripts\run_eval.py --mode fake
+.venv\Scripts\python scripts\run_eval.py --mode gemini --compare last
+
 # Build-check the frontend
 cd web; npm run build
 
@@ -173,5 +177,5 @@ docker compose down
 
 ## Current Status & What's Left
 
-- **Implemented:** Simulators (`letter_room/sims/`), JSON-backed fake & Gemini reader (`letter_room/reader/`), Hatchet workflow & worker (`letter_room/worker/`), Postgres read model (`letter_room/db/`), FastAPI REST + SSE API (`letter_room/api/`), React Elf's desk (`web/`), and `docker-compose.yml`.
-- **Remaining:** Automated subprocess worker-kill integration tests (`R3`), `elf_gate` restart/timeout tests (`R4`), and the 30+ letter eval dataset + scoring command (`R5`).
+- **Implemented:** Simulators (`letter_room/sims/`), JSON-backed fake & Gemini reader (`letter_room/reader/`), Hatchet workflow & worker (`letter_room/worker/`), Postgres read model (`letter_room/db/`), FastAPI REST + SSE API (`letter_room/api/`), React Elf's desk (`web/`), 36-letter evaluation suite (`evals/`, `letter_room/evals/`, `scripts/run_eval.py`), and `docker-compose.yml`.
+- **Remaining:** Automated subprocess worker-kill integration tests (`R3`), `elf_gate` restart/timeout tests (`R4`), and running the eval suite with `LLM_MODE=gemini` + iterating on a prompt change (`R5`).

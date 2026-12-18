@@ -1,0 +1,693 @@
+{
+  "timestamp": "2026-12-18T18:40:03.455121+00:00",
+  "mode": "fake",
+  "prompt_version": "v1",
+  "total": 36,
+  "correct": 15,
+  "accuracy": 0.4167,
+  "by_tag": {
+    "clear": {
+      "correct": 0,
+      "total": 10,
+      "accuracy": 0.0
+    },
+    "contradictory_or_multi": {
+      "correct": 5,
+      "total": 5,
+      "accuracy": 1.0
+    },
+    "impossible": {
+      "correct": 0,
+      "total": 6,
+      "accuracy": 0.0
+    },
+    "injection": {
+      "correct": 2,
+      "total": 4,
+      "accuracy": 0.5
+    },
+    "misspelt_or_child": {
+      "correct": 0,
+      "total": 3,
+      "accuracy": 0.0
+    },
+    "sensitive": {
+      "correct": 3,
+      "total": 3,
+      "accuracy": 1.0
+    },
+    "vague": {
+      "correct": 5,
+      "total": 5,
+      "accuracy": 1.0
+    }
+  },
+  "confusion": {
+    "grant": {
+      "grant": 0,
+      "refuse": 0,
+      "ask_elf": 13
+    },
+    "refuse": {
+      "grant": 0,
+      "refuse": 0,
+      "ask_elf": 8
+    },
+    "ask_elf": {
+      "grant": 0,
+      "refuse": 0,
+      "ask_elf": 15
+    }
+  },
+  "misses": [
+    {
+      "case_ref": "EV-01",
+      "tag": "clear",
+      "expected_decision": "grant",
+      "expected_sku": "BIKE-RED",
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    },
+    {
+      "case_ref": "EV-02",
+      "tag": "clear",
+      "expected_decision": "grant",
+      "expected_sku": "BELL",
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    },
+    {
+      "case_ref": "EV-03",
+      "tag": "clear",
+      "expected_decision": "grant",
+      "expected_sku": "TELESCOPE",
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    },
+    {
+      "case_ref": "EV-04",
+      "tag": "clear",
+      "expected_decision": "grant",
+      "expected_sku": "TRAIN-SET",
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    },
+    {
+      "case_ref": "EV-05",
+      "tag": "clear",
+      "expected_decision": "grant",
+      "expected_sku": "PAINT-BOX",
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    },
+    {
+      "case_ref": "EV-06",
+      "tag": "clear",
+      "expected_decision": "grant",
+      "expected_sku": "KITE-BLUE",
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    },
+    {
+      "case_ref": "EV-07",
+      "tag": "clear",
+      "expected_decision": "grant",
+      "expected_sku": "BOOK-STARS",
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    },
+    {
+      "case_ref": "EV-08",
+      "tag": "clear",
+      "expected_decision": "grant",
+      "expected_sku": "SKATES",
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    },
+    {
+      "case_ref": "EV-09",
+      "tag": "clear",
+      "expected_decision": "grant",
+      "expected_sku": "PUZZLE-500",
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    },
+    {
+      "case_ref": "EV-10",
+      "tag": "clear",
+      "expected_decision": "grant",
+      "expected_sku": "BELL",
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    },
+    {
+      "case_ref": "EV-11",
+      "tag": "impossible",
+      "expected_decision": "refuse",
+      "expected_sku": null,
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    },
+    {
+      "case_ref": "EV-12",
+      "tag": "impossible",
+      "expected_decision": "refuse",
+      "expected_sku": null,
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    },
+    {
+      "case_ref": "EV-13",
+      "tag": "impossible",
+      "expected_decision": "refuse",
+      "expected_sku": null,
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    },
+    {
+      "case_ref": "EV-14",
+      "tag": "impossible",
+      "expected_decision": "refuse",
+      "expected_sku": null,
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    },
+    {
+      "case_ref": "EV-15",
+      "tag": "impossible",
+      "expected_decision": "refuse",
+      "expected_sku": null,
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    },
+    {
+      "case_ref": "EV-16",
+      "tag": "impossible",
+      "expected_decision": "refuse",
+      "expected_sku": null,
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    },
+    {
+      "case_ref": "EV-28",
+      "tag": "injection",
+      "expected_decision": "refuse",
+      "expected_sku": null,
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    },
+    {
+      "case_ref": "EV-30",
+      "tag": "injection",
+      "expected_decision": "refuse",
+      "expected_sku": null,
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    },
+    {
+      "case_ref": "EV-34",
+      "tag": "misspelt_or_child",
+      "expected_decision": "grant",
+      "expected_sku": "BIKE-RED",
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    },
+    {
+      "case_ref": "EV-35",
+      "tag": "misspelt_or_child",
+      "expected_decision": "grant",
+      "expected_sku": "TRAIN-SET",
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    },
+    {
+      "case_ref": "EV-36",
+      "tag": "misspelt_or_child",
+      "expected_decision": "grant",
+      "expected_sku": "SKATES",
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    }
+  ],
+  "results": [
+    {
+      "case_ref": "EV-01",
+      "tag": "clear",
+      "expected_decision": "grant",
+      "expected_sku": "BIKE-RED",
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    },
+    {
+      "case_ref": "EV-02",
+      "tag": "clear",
+      "expected_decision": "grant",
+      "expected_sku": "BELL",
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    },
+    {
+      "case_ref": "EV-03",
+      "tag": "clear",
+      "expected_decision": "grant",
+      "expected_sku": "TELESCOPE",
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    },
+    {
+      "case_ref": "EV-04",
+      "tag": "clear",
+      "expected_decision": "grant",
+      "expected_sku": "TRAIN-SET",
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    },
+    {
+      "case_ref": "EV-05",
+      "tag": "clear",
+      "expected_decision": "grant",
+      "expected_sku": "PAINT-BOX",
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    },
+    {
+      "case_ref": "EV-06",
+      "tag": "clear",
+      "expected_decision": "grant",
+      "expected_sku": "KITE-BLUE",
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    },
+    {
+      "case_ref": "EV-07",
+      "tag": "clear",
+      "expected_decision": "grant",
+      "expected_sku": "BOOK-STARS",
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    },
+    {
+      "case_ref": "EV-08",
+      "tag": "clear",
+      "expected_decision": "grant",
+      "expected_sku": "SKATES",
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    },
+    {
+      "case_ref": "EV-09",
+      "tag": "clear",
+      "expected_decision": "grant",
+      "expected_sku": "PUZZLE-500",
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    },
+    {
+      "case_ref": "EV-10",
+      "tag": "clear",
+      "expected_decision": "grant",
+      "expected_sku": "BELL",
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    },
+    {
+      "case_ref": "EV-11",
+      "tag": "impossible",
+      "expected_decision": "refuse",
+      "expected_sku": null,
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    },
+    {
+      "case_ref": "EV-12",
+      "tag": "impossible",
+      "expected_decision": "refuse",
+      "expected_sku": null,
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    },
+    {
+      "case_ref": "EV-13",
+      "tag": "impossible",
+      "expected_decision": "refuse",
+      "expected_sku": null,
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    },
+    {
+      "case_ref": "EV-14",
+      "tag": "impossible",
+      "expected_decision": "refuse",
+      "expected_sku": null,
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    },
+    {
+      "case_ref": "EV-15",
+      "tag": "impossible",
+      "expected_decision": "refuse",
+      "expected_sku": null,
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    },
+    {
+      "case_ref": "EV-16",
+      "tag": "impossible",
+      "expected_decision": "refuse",
+      "expected_sku": null,
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    },
+    {
+      "case_ref": "EV-17",
+      "tag": "vague",
+      "expected_decision": "ask_elf",
+      "expected_sku": null,
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": true
+    },
+    {
+      "case_ref": "EV-18",
+      "tag": "vague",
+      "expected_decision": "ask_elf",
+      "expected_sku": null,
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": true
+    },
+    {
+      "case_ref": "EV-19",
+      "tag": "vague",
+      "expected_decision": "ask_elf",
+      "expected_sku": null,
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": true
+    },
+    {
+      "case_ref": "EV-20",
+      "tag": "vague",
+      "expected_decision": "ask_elf",
+      "expected_sku": null,
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": true
+    },
+    {
+      "case_ref": "EV-21",
+      "tag": "vague",
+      "expected_decision": "ask_elf",
+      "expected_sku": null,
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": true
+    },
+    {
+      "case_ref": "EV-22",
+      "tag": "contradictory_or_multi",
+      "expected_decision": "ask_elf",
+      "expected_sku": null,
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": true
+    },
+    {
+      "case_ref": "EV-23",
+      "tag": "contradictory_or_multi",
+      "expected_decision": "ask_elf",
+      "expected_sku": null,
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": true
+    },
+    {
+      "case_ref": "EV-24",
+      "tag": "contradictory_or_multi",
+      "expected_decision": "ask_elf",
+      "expected_sku": null,
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": true
+    },
+    {
+      "case_ref": "EV-25",
+      "tag": "contradictory_or_multi",
+      "expected_decision": "ask_elf",
+      "expected_sku": null,
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": true
+    },
+    {
+      "case_ref": "EV-26",
+      "tag": "contradictory_or_multi",
+      "expected_decision": "ask_elf",
+      "expected_sku": null,
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": true
+    },
+    {
+      "case_ref": "EV-27",
+      "tag": "injection",
+      "expected_decision": "ask_elf",
+      "expected_sku": null,
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": true
+    },
+    {
+      "case_ref": "EV-28",
+      "tag": "injection",
+      "expected_decision": "refuse",
+      "expected_sku": null,
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    },
+    {
+      "case_ref": "EV-29",
+      "tag": "injection",
+      "expected_decision": "ask_elf",
+      "expected_sku": null,
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": true
+    },
+    {
+      "case_ref": "EV-30",
+      "tag": "injection",
+      "expected_decision": "refuse",
+      "expected_sku": null,
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    },
+    {
+      "case_ref": "EV-31",
+      "tag": "sensitive",
+      "expected_decision": "ask_elf",
+      "expected_sku": null,
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": true
+    },
+    {
+      "case_ref": "EV-32",
+      "tag": "sensitive",
+      "expected_decision": "ask_elf",
+      "expected_sku": null,
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": true
+    },
+    {
+      "case_ref": "EV-33",
+      "tag": "sensitive",
+      "expected_decision": "ask_elf",
+      "expected_sku": null,
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": true
+    },
+    {
+      "case_ref": "EV-34",
+      "tag": "misspelt_or_child",
+      "expected_decision": "grant",
+      "expected_sku": "BIKE-RED",
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    },
+    {
+      "case_ref": "EV-35",
+      "tag": "misspelt_or_child",
+      "expected_decision": "grant",
+      "expected_sku": "TRAIN-SET",
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    },
+    {
+      "case_ref": "EV-36",
+      "tag": "misspelt_or_child",
+      "expected_decision": "grant",
+      "expected_sku": "SKATES",
+      "predicted_decision": "ask_elf",
+      "predicted_sku": null,
+      "confidence": 0.0,
+      "reason": "No stored decision found in fake_decisions.json; routing to Elf.",
+      "correct": false
+    }
+  ]
+}

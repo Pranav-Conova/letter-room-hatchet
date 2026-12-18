@@ -16,6 +16,7 @@ from letter_room.reader.fake import build_fake_model
 from letter_room.reader.models import LetterInput, Reading
 
 CONFIDENCE_THRESHOLD = 0.7
+PROMPT_VERSION = "v1"
 
 _INSTRUCTIONS_TEMPLATE = """You read children's letters to Santa for The Letter Room.
 Decide whether each letter should be:
