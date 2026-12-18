@@ -58,7 +58,7 @@ class LetterRoomStore:
         workflow_run_id: str | None = None,
     ) -> dict[str, Any]:
         """Insert a new letter from the API; raise DuplicateLetterError on conflict."""
-        with self._connect() as conn:
+        with self._connect() as conn, conn.transaction():
             row = conn.execute(
                 """
                 INSERT INTO letters (case_ref, child, body, status, workflow_run_id, status_message)
@@ -73,6 +73,11 @@ class LetterRoomStore:
             self._seed_steps(conn, case_ref)
             return _serialize_row(row)
 
+    def delete_letter(self, case_ref: str) -> None:
+        """Remove a queued letter if dispatching the workflow failed."""
+        with self._connect() as conn, conn.transaction():
+            conn.execute("DELETE FROM letters WHERE case_ref = %s", (case_ref,))
+
     def ensure_letter_seeded(
         self,
         *,
@@ -82,7 +87,7 @@ class LetterRoomStore:
         workflow_run_id: str | None = None,
     ) -> None:
         """Idempotently ensure a letter and its base step rows exist (for CLI triggers)."""
-        with self._connect() as conn:
+        with self._connect() as conn, conn.transaction():
             conn.execute(
                 """
                 INSERT INTO letters (case_ref, child, body, status, workflow_run_id, status_message)
@@ -316,7 +321,7 @@ class LetterRoomStore:
     ) -> dict[str, Any]:
         new_approval_status = "approved" if approved else "refused"
         chosen_sku = sku if approved else None
-        with self._connect() as conn:
+        with self._connect() as conn, conn.transaction():
             row = conn.execute(
                 """
                 UPDATE approvals
@@ -353,8 +358,35 @@ class LetterRoomStore:
             )
             return _serialize_row(row)
 
+    def reopen_approval(self, case_ref: str) -> None:
+        """Restore an approval to pending if pushing the Hatchet resume event failed."""
+        with self._connect() as conn, conn.transaction():
+            conn.execute(
+                """
+                UPDATE approvals
+                SET status = 'pending',
+                    decided_sku = NULL,
+                    decided_reply = NULL,
+                    decided_by = NULL,
+                    decided_at = NULL
+                WHERE case_ref = %s AND status IN ('approved', 'refused')
+                """,
+                (case_ref,),
+            )
+            conn.execute(
+                """
+                UPDATE letters
+                SET status = 'needs_elf',
+                    sku = NULL,
+                    status_message = 'Waiting for your decision',
+                    updated_at = NOW()
+                WHERE case_ref = %s
+                """,
+                (case_ref,),
+            )
+
     def expire_approval(self, case_ref: str, letter_text: str) -> None:
-        with self._connect() as conn:
+        with self._connect() as conn, conn.transaction():
             conn.execute(
                 """
                 UPDATE approvals
@@ -435,7 +467,8 @@ class LetterRoomStore:
             }
 
     def get_letter_detail(self, case_ref: str) -> dict[str, Any] | None:
-        with self._connect() as conn:
+        with self._connect() as conn, conn.transaction():
+            conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
             letter = conn.execute(
                 "SELECT * FROM letters WHERE case_ref = %s",
                 (case_ref,),

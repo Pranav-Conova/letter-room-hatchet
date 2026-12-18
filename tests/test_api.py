@@ -50,6 +50,11 @@ class FakeStore:
     def set_workflow_run_id(self, case_ref: str, workflow_run_id: str) -> None:
         self.letters[case_ref]["workflow_run_id"] = workflow_run_id
 
+    def delete_letter(self, case_ref: str) -> None:
+        self.letters.pop(case_ref, None)
+        self.steps.pop(case_ref, None)
+        self.tool_calls.pop(case_ref, None)
+
     def list_letters(self, view: str = "needs-you", query: str | None = None):
         rows = list(self.letters.values())
         if view == "needs-you":
@@ -108,6 +113,16 @@ class FakeStore:
         ap["decided_by"] = elf_name
         self.letters[case_ref]["status"] = "in_progress"
         return dict(ap)
+
+    def reopen_approval(self, case_ref: str) -> None:
+        ap = self.approvals.get(case_ref)
+        if ap and ap["status"] in {"approved", "refused"}:
+            ap["status"] = "pending"
+            ap["decided_sku"] = None
+            ap["decided_reply"] = None
+            ap["decided_by"] = None
+        if case_ref in self.letters:
+            self.letters[case_ref]["status"] = "needs_elf"
 
 
 @dataclass
@@ -232,3 +247,49 @@ def test_approval_decision_validates_sku_pushes_event_and_prevents_double_decide
             json={"approved": False},
         )
         assert again.status_code == 409
+
+
+def test_hatchet_push_failure_reopens_approval_for_retry():
+    store = FakeStore()
+    hatchet = FakeHatchet()
+    store.create_letter(case_ref="LR-RETRY", child="Sam", body="Kite or skates")
+    store.letters["LR-RETRY"]["status"] = "needs_elf"
+    store.approvals["LR-RETRY"] = {
+        "case_ref": "LR-RETRY",
+        "child": "Sam",
+        "body": "Kite or skates",
+        "status": "pending",
+        "is_overdue": False,
+        "request_summary": "Two items",
+        "reason": "Choose one",
+        "candidates": ["KITE-BLUE"],
+        "proposed_sku": "KITE-BLUE",
+        "proposed_reply": "Dear Sam, happy holidays!",
+        "created_at": "2026-12-18T10:00:00+00:00",
+        "overdue_at": "2026-12-18T14:00:00+00:00",
+    }
+
+    async def boom(*args, **kwargs):
+        raise RuntimeError("hatchet down")
+
+    original_push = hatchet.events.aio_push
+    hatchet.events.aio_push = boom  # type: ignore[method-assign]
+
+    app = create_app(store=store, hatchet=hatchet, catalog=load_catalog(PACK / "catalog.json"))
+    with TestClient(app) as client:
+        failed = client.post(
+            "/api/approvals/LR-RETRY/decision",
+            json={"approved": True, "sku": "KITE-BLUE"},
+        )
+        assert failed.status_code == 502
+        assert store.approvals["LR-RETRY"]["status"] == "pending"
+        assert store.letters["LR-RETRY"]["status"] == "needs_elf"
+
+        # Retrying once Hatchet recovers succeeds cleanly
+        hatchet.events.aio_push = original_push  # type: ignore[method-assign]
+        recovered = client.post(
+            "/api/approvals/LR-RETRY/decision",
+            json={"approved": True, "sku": "KITE-BLUE"},
+        )
+        assert recovered.status_code == 200
+        assert store.approvals["LR-RETRY"]["status"] == "approved"

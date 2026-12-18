@@ -141,7 +141,13 @@ def create_app(
             child=body.child.strip(),
             body=body.body.strip(),
         ).model_dump()
-        run_details = await request.app.state.hatchet.runs.aio_create(WORKFLOW_NAME, run_payload)
+        try:
+            run_details = await request.app.state.hatchet.runs.aio_create(WORKFLOW_NAME, run_payload)
+        except Exception as exc:
+            db.delete_letter(case_ref)
+            raise HTTPException(
+                status_code=502, detail=f"Failed to dispatch workflow to Hatchet: {exc}"
+            ) from exc
         workflow_run_id = getattr(getattr(getattr(run_details, "run", None), "metadata", None), "id", None)
         if workflow_run_id:
             db.set_workflow_run_id(case_ref, workflow_run_id)
@@ -265,15 +271,21 @@ def create_app(
         except ApprovalConflictError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
 
-        await request.app.state.hatchet.events.aio_push(
-            elf_decision_event_key(case_ref),
-            {
-                "approved": body.approved,
-                "sku": body.sku if body.approved else None,
-                "letter_text": approval["decided_reply"],
-                "elf_name": body.elf_name.strip(),
-            },
-        )
+        try:
+            await request.app.state.hatchet.events.aio_push(
+                elf_decision_event_key(case_ref),
+                {
+                    "approved": body.approved,
+                    "sku": body.sku if body.approved else None,
+                    "letter_text": approval["decided_reply"],
+                    "elf_name": body.elf_name.strip(),
+                },
+            )
+        except Exception as exc:
+            db.reopen_approval(case_ref)
+            raise HTTPException(
+                status_code=502, detail=f"Failed to notify Hatchet of decision: {exc}"
+            ) from exc
         return {"ok": True, "approval": approval}
 
     return app
