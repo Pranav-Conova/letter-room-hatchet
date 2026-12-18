@@ -130,18 +130,18 @@ If you want to run the Python services and Vite dev server directly on your mach
 
 ---
 
-## LLM Modes (`fake` vs `gemini`)
+## LLM Modes (`fake` vs `groq`)
 
 | `LLM_MODE` | Behavior |
 |---|---|
 | `fake` (default) | Uses [`letter_room/reader/fake_decisions.json`](letter_room/reader/fake_decisions.json) via Pydantic AI `FunctionModel`. No API key required; unrecorded letters route to `ask_elf`. |
-| `gemini` | Uses Gemini (`google:${GEMINI_MODEL:-gemini-3.5-flash-lite}`) with `HatchetDurability` enabled so model calls are checkpointed as Hatchet child tasks. |
+| `groq` | Uses Groq (`groq:${GROQ_MODEL:-llama-3.3-70b-versatile}`) with `HatchetDurability` enabled so model calls are checkpointed as Hatchet child tasks. |
 
-To run with Gemini in Docker Compose:
+To run with Groq in Docker Compose:
 
 ```powershell
-$env:LLM_MODE = "gemini"
-$env:GOOGLE_API_KEY = "your-google-api-key"
+$env:LLM_MODE = "groq"
+$env:GROQ_API_KEY = "your-groq-api-key"
 docker compose up -d --build worker
 ```
 
@@ -153,9 +153,9 @@ docker compose up -d --build worker
 # Run unit & API tests
 .venv\Scripts\python -m pytest -v
 
-# Run the 36-letter reader evaluation (fake baseline, or gemini with GOOGLE_API_KEY)
+# Run the 36-letter reader evaluation (fake baseline, or groq with GROQ_API_KEY)
 .venv\Scripts\python scripts\run_eval.py --mode fake
-.venv\Scripts\python scripts\run_eval.py --mode gemini --compare last
+.venv\Scripts\python scripts\run_eval.py --mode groq --compare last
 
 # Build-check the frontend
 cd web; npm run build
@@ -177,5 +177,5 @@ docker compose down
 
 ## Current Status & What's Left
 
-- **Implemented:** Simulators (`letter_room/sims/`), JSON-backed fake & Gemini reader (`letter_room/reader/`), Hatchet workflow & worker (`letter_room/worker/`), Postgres read model (`letter_room/db/`), FastAPI REST + SSE API (`letter_room/api/`), React Elf's desk (`web/`), 36-letter evaluation suite (`evals/`, `letter_room/evals/`, `scripts/run_eval.py`), and `docker-compose.yml`.
-- **Remaining:** Automated subprocess worker-kill integration tests (`R3`), `elf_gate` restart/timeout tests (`R4`), and running the eval suite with `LLM_MODE=gemini` + iterating on a prompt change (`R5`).
+- **Implemented:** Simulators (`letter_room/sims/`), JSON-backed fake & Groq reader (`letter_room/reader/`), Hatchet workflow & worker (`letter_room/worker/`), Postgres read model (`letter_room/db/`), FastAPI REST + SSE API (`letter_room/api/`), React Elf's desk (`web/`), 36-letter evaluation suite (`evals/`, `letter_room/evals/`, `scripts/run_eval.py`), and `docker-compose.yml`.
+- **Remaining:** Automated subprocess worker-kill integration tests (`R3`), `elf_gate` restart/timeout tests (`R4`), and running the eval suite with `LLM_MODE=groq` + iterating on a prompt change (`R5`).

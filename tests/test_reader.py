@@ -158,3 +158,10 @@ def test_code_guards_enforce_catalog_confidence_and_candidates():
     checked_refuse = validate_reading(refuse_with_sku, catalog)
     assert checked_refuse.decision == "refuse"
     assert checked_refuse.sku is None
+
+
+def test_groq_mode_builds_expected_model(monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEY", "gsk-dummy-test-key")
+    catalog = load_catalog(PACK / "catalog.json")
+    agent = create_reader(catalog, mode="groq")
+    assert getattr(agent.model, "model_name", None) == "llama-3.3-70b-versatile"

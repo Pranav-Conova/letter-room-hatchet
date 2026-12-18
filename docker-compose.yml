@@ -108,8 +108,8 @@ services:
       WORKSHOP_URL: "http://sims:8102"
       SLEIGH_URL: "http://sims:8103"
       LLM_MODE: "${LLM_MODE:-fake}"
-      GEMINI_MODEL: "${GEMINI_MODEL:-gemini-3.5-flash-lite}"
-      GOOGLE_API_KEY: "${GOOGLE_API_KEY:-}"
+      GROQ_MODEL: "${GROQ_MODEL:-llama-3.3-70b-versatile}"
+      GROQ_API_KEY: "${GROQ_API_KEY:-}"
     volumes:
       - ./.hatchet:/shared:ro
       - ./run_logs:/app/run_logs

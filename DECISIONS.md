@@ -20,11 +20,11 @@ The decisions that shaped the Letter Room design. Each entry lists the options c
 - **Chose:** Pydantic AI with `HatchetDurability`. Model calls run as recorded child tasks, so a worker crash replays Gemini's answer instead of paying for a second call. It also gives validated structured output (`output_type`) and a fake model (`FunctionModel`) in one library.
 - **Would change if:** the integration's `hatchet-sdk` 2.0 requirement clashed with other Hatchet features we need, or one direct call per letter turned out to be simpler in practice.
 
-## 4. Gemini, with a fake model as the default
+## 4. Groq (`llama-3.3-70b-versatile`), with a JSON-backed fake model as the default
 
-- **Options:** Claude, Gemini or OpenAI for the live model; recorded responses or a rule-based fake for keyless runs.
-- **Chose:** Gemini, because a key is available. The default is `LLM_MODE=fake`: a deterministic rule-based `FunctionModel`. It runs through the same agent and validation, so tests cover the real path without a key.
-- **Would change if:** eval results showed Gemini struggling on a letter category that another model handles well.
+- **Options:** Claude, Gemini, Groq, or OpenAI for the live model; recorded JSON responses or a rule-based fake for keyless runs.
+- **Chose:** Groq (`llama-3.3-70b-versatile` on the free tier) for the live model, after Gemini returned persistent `503 UNAVAILABLE` high-demand errors during eval runs. Switching providers in Pydantic AI required changing only the model prefix (`google:` -> `groq:`), keeping `HatchetDurability` and `Reading` validation intact. The default remains `LLM_MODE=fake` backed by `letter_room/reader/fake_decisions.json` for keyless runs and tests.
+- **Would change if:** Groq free-tier rate limits or eval results on a letter category pointed to another provider.
 
 ## 5. Idempotency keys in the simulators, plus Hatchet retries
 

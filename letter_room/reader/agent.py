@@ -98,7 +98,7 @@ def create_reader(
     *,
     durability: HatchetDurability[None] | None = None,
     mode: str | None = None,
-    gemini_model: str | None = None,
+    model_name: str | None = None,
     fake_decisions_path: Path | str | None = None,
 ) -> Agent[None, Reading]:
     """Build the reader agent.
@@ -107,13 +107,13 @@ def create_reader(
     as durable child tasks. Omit it in standalone evals and unit tests.
     """
     resolved_mode = (mode or os.getenv("LLM_MODE", "fake")).strip().lower()
-    if resolved_mode == "gemini":
-        model_name = gemini_model or os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
-        model = model_name if ":" in model_name else f"google:{model_name}"
+    if resolved_mode == "groq":
+        chosen = model_name or os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+        model = chosen if ":" in chosen else f"groq:{chosen}"
     elif resolved_mode == "fake":
         model = build_fake_model(fake_decisions_path)
     else:
-        raise ValueError(f"Unsupported LLM_MODE {resolved_mode!r}; expected 'fake' or 'gemini'.")
+        raise ValueError(f"Unsupported LLM_MODE {resolved_mode!r}; expected 'fake' or 'groq'.")
 
     capabilities = [durability] if durability is not None else ()
     return Agent(

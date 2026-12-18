@@ -24,7 +24,7 @@ def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description="The Letter Room Hatchet worker")
     ap.add_argument("--catalog", type=Path, default=DEFAULT_CATALOG_PATH)
     ap.add_argument("--logs", type=Path, default=Path(os.getenv("LETTER_ROOM_LOGS", "run_logs")))
-    ap.add_argument("--llm-mode", default=os.getenv("LLM_MODE", "fake"), choices=["fake", "gemini"])
+    ap.add_argument("--llm-mode", default=os.getenv("LLM_MODE", "fake"), choices=["fake", "groq"])
     ap.add_argument("--sim-timeout", type=float, default=float(os.getenv("SIM_CALL_TIMEOUT", "4.0")))
     ap.add_argument("--sleigh-rpm", type=int, default=int(os.getenv("SLEIGH_RPM", "0")))
     ap.add_argument("--elf-timeout-hours", type=float, default=24.0)
@@ -52,7 +52,7 @@ def main(argv: list[str] | None = None) -> None:
                 "backoff_max": timedelta(seconds=30),
             },
         )
-        if args.llm_mode == "gemini"
+        if args.llm_mode == "groq"
         else None
     )
     reader_agent = create_reader(catalog, durability=durability, mode=args.llm_mode)

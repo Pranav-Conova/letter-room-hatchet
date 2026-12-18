@@ -94,8 +94,8 @@ def test_summarize_and_compare_evals():
         ),
     }
 
-    prev = summarize_results(cases, prev_readings, mode="gemini", prompt_version="v1")
-    curr = summarize_results(cases, curr_readings, mode="gemini", prompt_version="v2")
+    prev = summarize_results(cases, prev_readings, mode="groq", prompt_version="v1")
+    curr = summarize_results(cases, curr_readings, mode="groq", prompt_version="v2")
     assert prev["correct"] == 1
     assert curr["correct"] == 1
 
@@ -129,7 +129,7 @@ def test_run_eval_retries_transient_model_503(monkeypatch, tmp_path):
         nonlocal attempts
         attempts += 1
         if attempts == 1:
-            raise ModelUnavailableError("gemini-3.5-flash-lite", "503 unavailable", body={})
+            raise ModelUnavailableError("llama-3.3-70b-versatile", "503 unavailable", body={})
         return await original_read(agent, letter, catalog)
 
     async def no_sleep(_seconds):

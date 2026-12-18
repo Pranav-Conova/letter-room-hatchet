@@ -2,7 +2,7 @@
 
 Examples:
     .venv/Scripts/python scripts/run_eval.py
-    .venv/Scripts/python scripts/run_eval.py --mode gemini --compare last
+    .venv/Scripts/python scripts/run_eval.py --mode groq --compare last
 """
 from __future__ import annotations
 
@@ -28,11 +28,11 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Score the Letter Room reader on evals/letters.jsonl")
     ap.add_argument("--letters", type=Path, default=DEFAULT_EVAL_LETTERS)
     ap.add_argument("--catalog", type=Path, default=DEFAULT_CATALOG_PATH)
-    ap.add_argument("--mode", default=os.getenv("LLM_MODE", "fake"), choices=["fake", "gemini"])
-    ap.add_argument("--model", default=None, help="Override GEMINI_MODEL (e.g. gemini-3.1-flash-lite)")
+    ap.add_argument("--mode", default=os.getenv("LLM_MODE", "fake"), choices=["fake", "groq"])
+    ap.add_argument("--model", default=None, help="Override GROQ_MODEL (e.g. llama-3.3-70b-versatile)")
     ap.add_argument("--results-dir", type=Path, default=DEFAULT_RESULTS_DIR)
     ap.add_argument("--compare", help="Pass 'last' or a path to an earlier results JSON")
-    ap.add_argument("--concurrency", type=int, default=2)
+    ap.add_argument("--concurrency", type=int, default=1)
     ap.add_argument("--no-save", action="store_true")
     args = ap.parse_args(argv)
 
@@ -51,7 +51,7 @@ def main(argv: list[str] | None = None) -> int:
             letters_path=args.letters,
             catalog_path=args.catalog,
             mode=args.mode,
-            gemini_model=args.model,
+            model_name=args.model,
             concurrency=args.concurrency,
         )
     )
