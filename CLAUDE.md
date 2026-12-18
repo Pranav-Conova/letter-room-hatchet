@@ -6,23 +6,23 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 This is a take-home exercise ("The Letter Room"). The task is to build a system that processes children's letters to Santa through three faulty simulated services, then prove correctness with a flag. Read `take_home_pack/flag_pack/PACK.md` first; it is the spec. The design is in `DESIGN.html` and the key decisions in `DECISIONS.md`.
 
-Built so far: the simulators (`letter_room/sims/`), one stdlib HTTP server for Stockroom, Workshop and Sleigh, with tests in `tests/test_sims.py`. The Hatchet workflow, LLM reader and Elf's desk don't exist yet.
+Built so far: the simulators in `letter_room/sims/`: three FastAPI apps (`stockroom.py`, `workshop.py`, `sleigh.py`, two effect endpoints each) sharing `utils.py`, which holds the call flow, logs and admin endpoints. Tests are in `tests/test_sims.py`. The Hatchet workflow, LLM reader and Elf's desk don't exist yet.
 
 ## Commands
 
 ```
-python -m venv .venv && .venv/Scripts/python -m pip install "pytest>=8"   # one-time setup
+python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]"  # one-time setup
 .venv/Scripts/python -m pytest                                        # all tests
 .venv/Scripts/python -m pytest tests/test_sims.py -k lost_response   # one test
 
 # run the simulators (clears --logs at start)
 .venv/Scripts/python -m letter_room.sims --catalog take_home_pack/flag_pack/catalog.json \
-    --schedule take_home_pack/flag_pack/fault_schedule.json --logs run_logs --port 8100
+    --schedule take_home_pack/flag_pack/fault_schedule.json --logs run_logs   # ports 8101-8103
 
 python take_home_pack/flag_pack/digest.py --pack take_home_pack/flag_pack/ --logs run_logs/
 ```
 
-Simulator contract (see the docstring in `letter_room/sims/server.py`): `POST /{service}/{op}` with `{case_ref, sku, qty}` and an `Idempotency-Key` header (default `case_ref:op`). A repeated key returns the stored result with `"replayed": true` and logs nothing. Faults: `timeout` and `lose_response_after_commit` drop the connection; `error` returns 500; `rate_limit` returns 429; `kill_worker_after_commit` replies `{"kill": true}`, and the client must exit the worker process. On-demand faults (`POST /faults`) log to `manual_faults.jsonl`, never `faults.jsonl`, so they can't change the flag's fault count.
+Simulator contract (see the docstring in `letter_room/sims/utils.py`): Stockroom `POST /reserve|/release` on 8101, Workshop `POST /build|/cancel` on 8102, Sleigh `POST /book|/cancel` on 8103, each with body `{case_ref, sku, qty}` and an `Idempotency-Key` header (default `case_ref:op`). A repeated key returns the stored result with `"replayed": true` and logs nothing. Faults: `timeout` (no commit) and `lose_response_after_commit` (commit) hold the reply past the client's timeout, because FastAPI can't drop a connection silently, so the worker's call timeout must stay below `--timeout-hold` (6 s); `error` returns 500; `rate_limit` returns 429; `kill_worker_after_commit` replies `{"kill": true}`, and the client must exit the worker process. On-demand faults (`POST /faults`) log to `manual_faults.jsonl`, never `faults.jsonl`, so they can't change the flag's fault count.
 
 `digest.py` uses only the standard library. On this Windows machine use `python`, not `python3`. Paste the printed flag (`LR-XXXX-XXXX-XXXX`) into `take_home_pack/flag_pack/check.html`, opened locally. The page compares a PBKDF2 hash of the flag and only says right or wrong.
 

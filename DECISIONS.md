@@ -35,22 +35,29 @@ The decisions that shaped the Letter Room design. Each entry lists the options c
 ## 6. Simulators in their own process
 
 - **Options:** simulators inside the worker; or a separate HTTP server.
-- **Chose:** a separate stdlib HTTP server. A killed worker would otherwise wipe the call counters and idempotency records, which breaks both fault scheduling and the no-duplicates guarantee.
+- **Chose:** a separate simulator process. A killed worker would otherwise wipe the call counters and idempotency records, which breaks both fault scheduling and the no-duplicates guarantee. The three apps run together in that one process, each on its own port, so they can share `faults.jsonl` under a single in-process lock.
 - **Would change if:** never, while the brief requires killing workers.
 
-## 7. Elf approval before any tool call, with a 24-hour timeout
+## 7. FastAPI for the simulators, with "hold" standing in for a dropped connection
+
+- **Options:** Python's stdlib `http.server` (the first version); or three FastAPI apps (`stockroom.py`, `workshop.py`, `sleigh.py`) sharing `utils.py`.
+- **Chose:** FastAPI. Each service is a short file with its two endpoints, request bodies are validated by Pydantic, and the shared call flow lives once in `utils.py`. The code is much easier to read than hand-written HTTP handling.
+- **Cost:** FastAPI/uvicorn always sends a reply (a 500 if the app raises), so it can't close a connection silently. Of the six faults, only `lose_response_after_commit` truly needs that. It is done as a hold instead: commit, then delay the reply past the client's timeout. `timeout` uses the same hold without committing. From the worker's side both look exactly like a dropped connection (no answer in time), so retries and idempotency are tested the same way. The trade-offs: the worker's call timeout must be shorter than the hold (default 6 s), and each such fault adds a client timeout to the run (about 10 s for the pack's two). `kill_worker_after_commit` is unaffected: no server can kill another process, so in either version the worker's client exits when it sees `{"kill": true}`.
+- **Would change if:** an exact dropped connection mattered (for example, testing a client that treats a reset differently from a timeout). The stdlib version in commit `f345796` does it for real.
+
+## 8. Elf approval before any tool call, with a 24-hour timeout
 
 - **Options:** approve after reserving (holding stock); or approve before any effect.
 - **Chose:** before any effect. A Hatchet durable task waits for an `elf:decision` event or a 24-hour sleep. On timeout, the letter is kindly deferred, and since nothing was reserved, nothing needs undoing.
 - **Would change if:** stock were scarce enough that a gift should be held while the Elf decides.
 
-## 8. A flat task chain, no child workflows for the tools
+## 9. A flat task chain, no child workflows for the tools
 
 - **Options:** a durable parent task spawning a child per tool call; or a straight chain of tasks.
 - **Chose:** a straight chain: `read`, `elf_gate`, `reserve`, `build`, `book`, `finish`. It maps one-to-one to the desk's step timeline and is easy to test. The only child tasks are the model calls made by `HatchetDurability`.
 - **Would change if:** a letter could fan out into several gifts.
 
-## 9. The desk reads an app database, with live updates only where needed
+## 10. The desk reads an app database, with live updates only where needed
 
 - **Options:** read run state straight from Hatchet; or keep a small read model in Postgres.
 - **Chose:** a read model (`letters`, `steps`, `tool_calls`, `approvals`), written by tasks with upserts. Server state lives in TanStack Query and filters live in the URL. SSE is used only on the letter page and the approvals badge; the inbox refreshes every 10 seconds.
