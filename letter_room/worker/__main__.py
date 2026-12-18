@@ -34,8 +34,9 @@ def main(argv: list[str] | None = None) -> None:
     hatchet = create_hatchet(embedded=args.embedded)
     catalog = load_catalog(args.catalog)
     sim_client = SimClient(SimEndpoints.from_env(), timeout_seconds=args.sim_timeout)
-    durability = HatchetDurability(hatchet)
+    durability = HatchetDurability(hatchet) if args.llm_mode == "gemini" else None
     reader_agent = create_reader(catalog, durability=durability, mode=args.llm_mode)
+    extra_workflows = durability.workflows if durability is not None else []
 
     workflow = build_letter_workflow(
         hatchet,
@@ -56,7 +57,7 @@ def main(argv: list[str] | None = None) -> None:
 
     worker = hatchet.worker(
         "letter-room-worker",
-        workflows=[workflow, *durability.workflows],
+        workflows=[workflow, *extra_workflows],
         lifespan=lifespan,
     )
     print(
