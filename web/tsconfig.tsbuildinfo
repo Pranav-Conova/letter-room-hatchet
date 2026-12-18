@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/api.ts","./src/main.tsx","./src/components/layout.tsx","./src/components/statusbadge.tsx","./src/pages/approvaldetailpage.tsx","./src/pages/approvalspage.tsx","./src/pages/inboxpage.tsx","./src/pages/letterpage.tsx"],"version":"5.9.3"}

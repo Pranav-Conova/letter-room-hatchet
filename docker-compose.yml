@@ -3,6 +3,8 @@ services:
     image: postgres:16-alpine
     command: postgres -c 'max_connections=200'
     restart: unless-stopped
+    ports:
+      - "5432:5432"
     environment:
       POSTGRES_USER: hatchet
       POSTGRES_PASSWORD: hatchet
@@ -87,15 +89,17 @@ services:
         "letter_room.worker",
         "--logs",
         "/app/run_logs",
-        "--auto-approve",
       ]
     restart: unless-stopped
     depends_on:
       hatchet-init:
         condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
       sims:
         condition: service_started
     environment:
+      APP_DATABASE_URL: "postgresql://hatchet:hatchet@postgres:5432/letterroom?sslmode=disable"
       HATCHET_CLIENT_TOKEN_FILE: "/shared/hatchet.token"
       HATCHET_CLIENT_HOST_PORT: "hatchet-lite:7077"
       HATCHET_CLIENT_SERVER_URL: "http://hatchet-lite:8888"
@@ -109,6 +113,39 @@ services:
     volumes:
       - ./.hatchet:/shared:ro
       - ./run_logs:/app/run_logs
+
+  api:
+    build: .
+    command: ["python", "-m", "letter_room.api", "--host", "0.0.0.0", "--port", "8000"]
+    restart: unless-stopped
+    depends_on:
+      hatchet-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      sims:
+        condition: service_started
+    ports:
+      - "8000:8000"
+    environment:
+      APP_DATABASE_URL: "postgresql://hatchet:hatchet@postgres:5432/letterroom?sslmode=disable"
+      HATCHET_CLIENT_TOKEN_FILE: "/shared/hatchet.token"
+      HATCHET_CLIENT_HOST_PORT: "hatchet-lite:7077"
+      HATCHET_CLIENT_SERVER_URL: "http://hatchet-lite:8888"
+      HATCHET_CLIENT_TLS_STRATEGY: "none"
+      STOCKROOM_URL: "http://sims:8101"
+      WORKSHOP_URL: "http://sims:8102"
+      SLEIGH_URL: "http://sims:8103"
+    volumes:
+      - ./.hatchet:/shared:ro
+
+  web:
+    build: ./web
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "5173:80"
 
 volumes:
   hatchet_postgres_data:
