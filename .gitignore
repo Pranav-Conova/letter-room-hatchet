@@ -6,3 +6,4 @@ run_logs/
 .venv/
 .pytest_cache/
 *.egg-info/
+.hatchet/
