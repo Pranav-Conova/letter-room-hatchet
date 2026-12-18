@@ -4,9 +4,18 @@ from __future__ import annotations
 import os
 import sys
 import time
+from http.cookies import SimpleCookie
 from pathlib import Path
 
 import httpx
+
+
+def _extract_cookies(response: httpx.Response) -> dict[str, str]:
+    """Parse Set-Cookie headers directly so Domain=localhost cookies still work on hatchet-lite."""
+    jar = SimpleCookie()
+    for header in response.headers.get_list("set-cookie"):
+        jar.load(header)
+    return {name: morsel.value for name, morsel in jar.items()}
 
 
 def main() -> int:
@@ -18,6 +27,7 @@ def main() -> int:
     token_file.parent.mkdir(parents=True, exist_ok=True)
     deadline = time.monotonic() + float(os.getenv("HATCHET_INIT_TIMEOUT", "120"))
 
+    session_cookies: dict[str, str] = {}
     with httpx.Client(base_url=server_url, timeout=5.0) as client:
         while time.monotonic() < deadline:
             try:
@@ -26,7 +36,9 @@ def main() -> int:
                     json={"email": email, "password": password},
                 )
                 if login_resp.status_code == 200:
-                    break
+                    session_cookies = _extract_cookies(login_resp)
+                    if session_cookies:
+                        break
             except httpx.HTTPError:
                 pass
             time.sleep(2.0)
@@ -34,7 +46,7 @@ def main() -> int:
             print(f"Timed out waiting for Hatchet at {server_url}", file=sys.stderr)
             return 1
 
-        memberships = client.get("/api/v1/users/memberships")
+        memberships = client.get("/api/v1/users/memberships", cookies=session_cookies)
         memberships.raise_for_status()
         rows = memberships.json().get("rows", [])
         if not rows:
@@ -56,6 +68,7 @@ def main() -> int:
         token_resp = client.post(
             f"/api/v1/tenants/{tenant_id}/api-tokens",
             json={"name": "letter-room-local"},
+            cookies=session_cookies,
         )
         token_resp.raise_for_status()
         token = token_resp.json()["token"].strip()
