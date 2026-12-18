@@ -1,0 +1,5 @@
+.claude/settings.local.json
+*.zip
+.env
+__pycache__/
+run_logs/
