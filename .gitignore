@@ -3,3 +3,5 @@
 .env
 __pycache__/
 run_logs/
+.venv/
+.pytest_cache/
