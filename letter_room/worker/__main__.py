@@ -13,6 +13,7 @@ from pathlib import Path
 from pydantic_ai.durable_exec.hatchet import HatchetDurability
 
 from letter_room.catalog import DEFAULT_CATALOG_PATH, load_catalog
+from letter_room.db.store import LetterRoomStore
 from letter_room.reader.agent import create_reader
 from letter_room.worker.hatchet_app import create_hatchet
 from letter_room.worker.sim_client import SimClient, SimEndpoints
@@ -28,12 +29,20 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--sleigh-rpm", type=int, default=int(os.getenv("SLEIGH_RPM", "0")))
     ap.add_argument("--elf-timeout-hours", type=float, default=24.0)
     ap.add_argument("--auto-approve", action="store_true")
+    ap.add_argument("--db-url", default=os.getenv("APP_DATABASE_URL"))
+    ap.add_argument("--no-db", action="store_true", help="Disable Postgres read-model updates")
     ap.add_argument("--embedded", action="store_true", help="Use Hatchet.from_embedded()")
     args = ap.parse_args(argv)
 
     hatchet = create_hatchet(embedded=args.embedded)
     catalog = load_catalog(args.catalog)
     sim_client = SimClient(SimEndpoints.from_env(), timeout_seconds=args.sim_timeout)
+
+    store: LetterRoomStore | None = None
+    if not args.no_db and args.db_url:
+        store = LetterRoomStore(args.db_url)
+        store.init_schema()
+
     durability = HatchetDurability(hatchet) if args.llm_mode == "gemini" else None
     reader_agent = create_reader(catalog, durability=durability, mode=args.llm_mode)
     extra_workflows = durability.workflows if durability is not None else []
@@ -44,6 +53,7 @@ def main(argv: list[str] | None = None) -> None:
         sim_client=sim_client,
         logs_dir=args.logs,
         reader_agent=reader_agent,
+        store=store,
         elf_timeout=timedelta(hours=args.elf_timeout_hours),
         sleigh_rpm=args.sleigh_rpm,
         auto_approve=args.auto_approve,
