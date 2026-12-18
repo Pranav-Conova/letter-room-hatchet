@@ -129,7 +129,7 @@ def test_run_eval_retries_transient_model_503(monkeypatch, tmp_path):
         nonlocal attempts
         attempts += 1
         if attempts == 1:
-            raise ModelUnavailableError(status_code=503, model_name="gemini-3.5-flash-lite", body={})
+            raise ModelUnavailableError("gemini-3.5-flash-lite", "503 unavailable", body={})
         return await original_read(agent, letter, catalog)
 
     async def no_sleep(_seconds):
