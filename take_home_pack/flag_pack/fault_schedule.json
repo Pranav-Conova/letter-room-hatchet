@@ -1,0 +1,53 @@
+{
+  "pack_id": "letter-room-pranav",
+  "faults": [
+    {
+      "id": "f1",
+      "service": "stockroom",
+      "call": 3,
+      "fault": "lose_response_after_commit"
+    },
+    {
+      "id": "f2",
+      "service": "stockroom",
+      "call": 5,
+      "fault": "timeout"
+    },
+    {
+      "id": "f3",
+      "service": "workshop",
+      "call": 2,
+      "fault": "slow"
+    },
+    {
+      "id": "f4",
+      "service": "workshop",
+      "call": 5,
+      "fault": "kill_worker_after_commit"
+    },
+    {
+      "id": "f5",
+      "service": "workshop",
+      "call": 6,
+      "fault": "error"
+    },
+    {
+      "id": "f6",
+      "service": "sleigh",
+      "call": 3,
+      "fault": "kill_worker_after_commit"
+    },
+    {
+      "id": "f7",
+      "service": "sleigh",
+      "call": 7,
+      "fault": "rate_limit"
+    },
+    {
+      "id": "f8",
+      "service": "sleigh",
+      "call": 8,
+      "fault": "lose_response_after_commit"
+    }
+  ]
+}

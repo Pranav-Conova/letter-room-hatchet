@@ -1,0 +1,50 @@
+{
+  "pack_id": "letter-room-pranav",
+  "items": [
+    {
+      "sku": "BIKE-RED",
+      "name": "Red bicycle",
+      "stock": 50
+    },
+    {
+      "sku": "TELESCOPE",
+      "name": "Small telescope",
+      "stock": 50
+    },
+    {
+      "sku": "TRAIN-SET",
+      "name": "Wooden train set",
+      "stock": 50
+    },
+    {
+      "sku": "PAINT-BOX",
+      "name": "Box of watercolour paints",
+      "stock": 50
+    },
+    {
+      "sku": "KITE-BLUE",
+      "name": "Blue kite",
+      "stock": 50
+    },
+    {
+      "sku": "BOOK-STARS",
+      "name": "Picture book about the stars",
+      "stock": 50
+    },
+    {
+      "sku": "SKATES",
+      "name": "Pair of roller skates",
+      "stock": 50
+    },
+    {
+      "sku": "PUZZLE-500",
+      "name": "500-piece jigsaw puzzle",
+      "stock": 50
+    },
+    {
+      "sku": "BELL",
+      "name": "Bicycle bell",
+      "stock": 50
+    }
+  ]
+}
