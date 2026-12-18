@@ -135,7 +135,7 @@ If you want to run the Python services and Vite dev server directly on your mach
 | `LLM_MODE` | Behavior |
 |---|---|
 | `fake` (default) | Uses [`letter_room/reader/fake_decisions.json`](letter_room/reader/fake_decisions.json) via Pydantic AI `FunctionModel`. No API key required; unrecorded letters route to `ask_elf`. |
-| `gemini` | Uses Gemini (`google:${GEMINI_MODEL:-gemini-2.5-flash}`) with `HatchetDurability` enabled so model calls are checkpointed as Hatchet child tasks. |
+| `gemini` | Uses Gemini (`google:${GEMINI_MODEL:-gemini-3.5-flash-lite}`) with `HatchetDurability` enabled so model calls are checkpointed as Hatchet child tasks. |
 
 To run with Gemini in Docker Compose:
 

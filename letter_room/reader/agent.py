@@ -108,8 +108,8 @@ def create_reader(
     """
     resolved_mode = (mode or os.getenv("LLM_MODE", "fake")).strip().lower()
     if resolved_mode == "gemini":
-        model_name = gemini_model or os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
-        model = f"google:{model_name}"
+        model_name = gemini_model or os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+        model = model_name if ":" in model_name else f"google:{model_name}"
     elif resolved_mode == "fake":
         model = build_fake_model(fake_decisions_path)
     else:

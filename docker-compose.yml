@@ -108,7 +108,7 @@ services:
       WORKSHOP_URL: "http://sims:8102"
       SLEIGH_URL: "http://sims:8103"
       LLM_MODE: "${LLM_MODE:-fake}"
-      GEMINI_MODEL: "${GEMINI_MODEL:-gemini-2.5-flash}"
+      GEMINI_MODEL: "${GEMINI_MODEL:-gemini-3.5-flash-lite}"
       GOOGLE_API_KEY: "${GOOGLE_API_KEY:-}"
     volumes:
       - ./.hatchet:/shared:ro
