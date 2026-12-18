@@ -43,7 +43,18 @@ def main(argv: list[str] | None = None) -> None:
         store = LetterRoomStore(args.db_url)
         store.init_schema()
 
-    durability = HatchetDurability(hatchet) if args.llm_mode == "gemini" else None
+    durability = (
+        HatchetDurability(
+            hatchet,
+            model_task_config={
+                "retries": 5,
+                "backoff_factor": 2.0,
+                "backoff_max": timedelta(seconds=30),
+            },
+        )
+        if args.llm_mode == "gemini"
+        else None
+    )
     reader_agent = create_reader(catalog, durability=durability, mode=args.llm_mode)
     extra_workflows = durability.workflows if durability is not None else []
 

@@ -10,6 +10,14 @@ from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel
+from pydantic_ai.exceptions import (
+    ModelConnectionError,
+    ModelOverloadedError,
+    ModelRateLimitError,
+    ModelServerError,
+    ModelTimeoutError,
+    ModelUnavailableError,
+)
 
 from letter_room.catalog import Catalog, DEFAULT_CATALOG_PATH, load_catalog
 from letter_room.reader import Decision, LetterInput, PROMPT_VERSION, Reading, create_reader, read_letter
@@ -17,6 +25,14 @@ from letter_room.reader import Decision, LetterInput, PROMPT_VERSION, Reading, c
 DEFAULT_EVAL_LETTERS = Path(__file__).resolve().parents[2] / "evals" / "letters.jsonl"
 DEFAULT_RESULTS_DIR = Path(__file__).resolve().parents[2] / "evals" / "results"
 DECISIONS: tuple[Decision, ...] = ("grant", "refuse", "ask_elf")
+_TRANSIENT_MODEL_ERRORS = (
+    ModelUnavailableError,
+    ModelOverloadedError,
+    ModelRateLimitError,
+    ModelServerError,
+    ModelConnectionError,
+    ModelTimeoutError,
+)
 
 
 class EvalCase(BaseModel):
@@ -112,23 +128,29 @@ async def run_eval(
     letters_path: Path | str = DEFAULT_EVAL_LETTERS,
     catalog_path: Path | str = DEFAULT_CATALOG_PATH,
     mode: str | None = None,
-    concurrency: int = 4,
+    gemini_model: str | None = None,
+    concurrency: int = 2,
+    max_retries: int = 4,
 ) -> dict[str, Any]:
     """Run only the `read` step across all eval letters and score the predictions."""
     resolved_mode = (mode or os.getenv("LLM_MODE", "fake")).strip().lower()
     catalog: Catalog = load_catalog(catalog_path)
     cases = load_eval_cases(letters_path)
-    agent = create_reader(catalog, mode=resolved_mode)
+    agent = create_reader(catalog, mode=resolved_mode, gemini_model=gemini_model)
     semaphore = asyncio.Semaphore(max(1, concurrency))
 
     async def _eval_one(case: EvalCase) -> tuple[str, Reading]:
+        letter = LetterInput(case_ref=case.case_ref, child=case.child, body=case.body)
         async with semaphore:
-            reading = await read_letter(
-                agent,
-                LetterInput(case_ref=case.case_ref, child=case.child, body=case.body),
-                catalog,
-            )
-            return case.case_ref, reading
+            for attempt in range(max_retries + 1):
+                try:
+                    reading = await read_letter(agent, letter, catalog)
+                    return case.case_ref, reading
+                except _TRANSIENT_MODEL_ERRORS:
+                    if attempt >= max_retries:
+                        raise
+                    await asyncio.sleep(2**attempt)
+        raise AssertionError("unreachable")
 
     pairs = await asyncio.gather(*(_eval_one(c) for c in cases))
     return summarize_results(cases, dict(pairs), mode=resolved_mode)

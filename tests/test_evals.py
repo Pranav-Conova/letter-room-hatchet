@@ -110,3 +110,34 @@ def test_run_eval_fake_mode_completes():
     assert report["total"] == 36
     assert report["mode"] == "fake"
     assert len(report["results"]) == 36
+
+
+def test_run_eval_retries_transient_model_503(monkeypatch, tmp_path):
+    from pydantic_ai.exceptions import ModelUnavailableError
+
+    letters_file = tmp_path / "letters.jsonl"
+    letters_file.write_text(
+        '{"case_ref": "EV-1", "child": "Ada", "tag": "vague", '
+        '"expected_decision": "ask_elf", "expected_sku": null, "body": "Surprise me"}\n',
+        encoding="utf-8",
+    )
+
+    attempts = 0
+    original_read = __import__("letter_room.evals.runner", fromlist=["read_letter"]).read_letter
+
+    async def flaky_read(agent, letter, catalog):
+        nonlocal attempts
+        attempts += 1
+        if attempts == 1:
+            raise ModelUnavailableError(status_code=503, model_name="gemini-3.5-flash-lite", body={})
+        return await original_read(agent, letter, catalog)
+
+    async def no_sleep(_seconds):
+        return None
+
+    monkeypatch.setattr("letter_room.evals.runner.read_letter", flaky_read)
+    monkeypatch.setattr("letter_room.evals.runner.asyncio.sleep", no_sleep)
+
+    report = asyncio.run(run_eval(letters_path=letters_file, mode="fake", max_retries=2))
+    assert attempts == 2
+    assert report["correct"] == 1
