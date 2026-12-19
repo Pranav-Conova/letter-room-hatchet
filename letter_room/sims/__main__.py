@@ -42,11 +42,12 @@ def main(argv=None) -> None:
     ap.add_argument("--timeout-hold", type=float, default=6.0,
                     help="seconds a timeout or lost-response call holds its reply (must exceed the worker's timeout)")
     ap.add_argument("--slow-delay", type=float, default=2.0, help="seconds a slow call is delayed")
+    ap.add_argument("--latency", type=float, default=0.5, help="seconds every call waits before it runs (0 = off)")
     ap.add_argument("--sleigh-per-minute", type=int, default=0, help="ambient Sleigh rate limit (0 = off)")
     a = ap.parse_args(argv)
 
     config = SimConfig(catalog=a.catalog, logs=a.logs, schedule=a.schedule,
-                       timeout_hold=a.timeout_hold, slow_delay=a.slow_delay,
+                       timeout_hold=a.timeout_hold, slow_delay=a.slow_delay, latency=a.latency,
                        sleigh_per_minute=a.sleigh_per_minute)
     # Fresh run: empty every log before any app starts (state starts empty too).
     prepare_logs(config.logs)

@@ -44,6 +44,7 @@ def test_sim_client_handles_lost_response_replay_and_conflicts(tmp_path):
         logs=logs,
         schedule=schedule,
         timeout_hold=1.0,
+        latency=0,  # the 0.3 s client timeout here is about the hold, not the default latency
     )
     server = uvicorn.Server(
         uvicorn.Config(stockroom.create_app(config), host="127.0.0.1", port=0, log_level="warning")

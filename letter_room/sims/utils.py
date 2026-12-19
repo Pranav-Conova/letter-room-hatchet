@@ -69,6 +69,7 @@ class SimConfig:
     schedule: Path | None = None     # fault_schedule.json; None = no scheduled faults
     timeout_hold: float = 6.0        # seconds a timeout / lost-response call holds its reply
     slow_delay: float = 2.0          # seconds a slow call is delayed before it carries on
+    latency: float = 0.5             # seconds every call waits first, like a real network service
     sleigh_per_minute: int = 0       # ambient Sleigh rate limit; 0 = off
 
 
@@ -237,6 +238,11 @@ class SimService:
             raise HTTPException(400, f"unknown sku {req.sku!r}")
         # Without an Idempotency-Key header, the letter and op identify the call.
         key = key or f"{req.case_ref}:{op}"
+
+        # Default latency: every call (faulty or not, replay or not) takes a little
+        # time, as a real service would. It stays well below the worker's 4 s timeout.
+        if self.config.latency > 0:
+            await asyncio.sleep(self.config.latency)
 
         # Steps 1-2.
         fault, fault_id = self._next_fault()

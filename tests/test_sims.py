@@ -44,6 +44,7 @@ def sims(tmp_path):
     def _build(schedule=None, catalog=PACK / "catalog.json", **settings):
         logs = tmp_path / "logs"
         prepare_logs(logs)
+        settings.setdefault("latency", 0)  # keep unit tests fast; one test checks latency itself
         config = SimConfig(catalog=catalog, logs=logs, schedule=schedule,
                            timeout_hold=0.05, slow_delay=0.01, **settings)
         clients = {name: TestClient(module.create_app(config))
@@ -219,7 +220,9 @@ def test_lost_response_times_out_a_real_client(tmp_path):
     prepare_logs(logs)
     schedule = write_schedule(tmp_path, [{"id": "f1", "service": "stockroom", "call": 1,
                                           "fault": "lose_response_after_commit"}])
-    config = SimConfig(catalog=PACK / "catalog.json", logs=logs, schedule=schedule, timeout_hold=2.0)
+    # latency=0: this test's 0.5 s client timeout must cover the hold, not the default latency.
+    config = SimConfig(catalog=PACK / "catalog.json", logs=logs, schedule=schedule, timeout_hold=2.0,
+                       latency=0)
     server = uvicorn.Server(uvicorn.Config(stockroom.create_app(config), host="127.0.0.1",
                                            port=0, log_level="warning"))
     thread = threading.Thread(target=server.run, daemon=True)
@@ -234,3 +237,13 @@ def test_lost_response_times_out_a_real_client(tmp_path):
     finally:
         server.should_exit = True
         thread.join(5)
+
+
+def test_every_call_has_default_latency(sims):
+    """Each call waits SimConfig.latency (default 0.5 s) before it runs."""
+    assert SimConfig(catalog=PACK / "catalog.json", logs=Path(".")).latency == 0.5
+    clients, _ = sims(latency=0.2)
+    started = time.monotonic()
+    resp = clients["stockroom"].post("/reserve", json={"case_ref": "NP-1", "sku": "BIKE-RED", "qty": 1})
+    assert resp.status_code == 200
+    assert time.monotonic() - started >= 0.2
