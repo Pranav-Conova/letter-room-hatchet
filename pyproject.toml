@@ -20,3 +20,6 @@ include = ["letter_room*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Integration tests need the Docker stack (Hatchet); run them with `pytest -m integration`.
+addopts = "-m 'not integration'"
+markers = ["integration: needs `docker compose up` (Hatchet engine); slow"]
