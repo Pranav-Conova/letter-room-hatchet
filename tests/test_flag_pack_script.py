@@ -94,3 +94,24 @@ def test_scripted_elf_waits_for_new_approvals_to_settle():
     decided = []
     _run_elf([{"case_ref": "NP-3", "proposed_sku": "BELL", "candidates": [], "created_at": _ago(0)}], decided)
     assert decided == []  # too new: elf_gate may not be waiting yet
+
+
+# ---------- emptying the desk database ----------
+
+def test_clear_desk_db_empties_the_store():
+    cleared = []
+
+    class FakeStore:
+        def clear_all(self):
+            cleared.append(True)
+
+    assert run_flag_pack.clear_desk_db(FakeStore) is None
+    assert cleared == [True]
+
+
+def test_clear_desk_db_reports_a_failure():
+    class BrokenStore:
+        def clear_all(self):
+            raise ConnectionError("db down")
+
+    assert run_flag_pack.clear_desk_db(BrokenStore) == "ConnectionError: db down"

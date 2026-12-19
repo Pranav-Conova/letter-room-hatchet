@@ -78,6 +78,14 @@ class LetterRoomStore:
         with self._connect() as conn, conn.transaction():
             conn.execute("DELETE FROM letters WHERE case_ref = %s", (case_ref,))
 
+    def clear_all(self) -> None:
+        """Delete every letter, step, tool call and approval (the desk starts empty).
+
+        Only the desk's read model: Hatchet's own database is not touched.
+        """
+        with self._connect() as conn:
+            conn.execute("TRUNCATE letters, steps, tool_calls, approvals")
+
     def ensure_letter_seeded(
         self,
         *,

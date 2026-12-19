@@ -9,6 +9,9 @@ Before submitting anything, the script checks that every simulator is fresh
 simulators that already took calls would fire the wrong faults and give a
 wrong flag. Pass --allow-dirty to skip the check.
 
+It then empties the desk's database (letters, steps, tool calls, approvals),
+so the Elf's desk shows only this run. Pass --keep-db to keep earlier letters.
+
 PACK.md scripts every Elf approval as "approve". While the letters run, a
 scripted Elf polls the desk API for open approvals and approves each one
 through the real path (POST /api/approvals/{case_ref}/decision, which pushes
@@ -28,6 +31,7 @@ from pathlib import Path
 
 import httpx
 
+from letter_room.db.store import LetterRoomStore
 from letter_room.reader.models import LetterInput
 from letter_room.worker.hatchet_app import create_hatchet
 from letter_room.worker.outcomes import clear_outcomes
@@ -68,6 +72,15 @@ def check_fresh_sims(endpoints: SimEndpoints) -> list[str]:
         if state.get("calls", 0) != 0:
             problems.append(f"{service}: has already taken {state['calls']} calls")
     return problems
+
+
+def clear_desk_db(store_factory=LetterRoomStore) -> str | None:
+    """Empty the desk's read model before a run. Returns an error message, or None."""
+    try:
+        store_factory().clear_all()
+    except Exception as exc:  # psycopg errors, DB not running, ...
+        return f"{type(exc).__name__}: {exc}"
+    return None
 
 
 def _choose_sku(approval: dict) -> str | None:
@@ -162,6 +175,8 @@ def main(argv: list[str] | None = None) -> int:
                     help="don't approve via the API (use when the worker runs with --auto-approve)")
     ap.add_argument("--allow-dirty", action="store_true",
                     help="skip the check that the simulators are fresh")
+    ap.add_argument("--keep-db", action="store_true",
+                    help="don't empty the desk's database before the run")
     args = ap.parse_args(argv)
 
     if not args.allow_dirty:
@@ -173,6 +188,15 @@ def main(argv: list[str] | None = None) -> int:
             print("Restart them first (docker compose restart sims), or pass --allow-dirty.",
                   file=sys.stderr)
             return 2
+
+    # Start the desk from empty so it shows only this run's 12 letters.
+    if not args.keep_db:
+        error = clear_desk_db()
+        if error:
+            print(f"Could not empty the desk database ({error}).", file=sys.stderr)
+            print("Is Postgres running (docker compose up -d)? Or pass --keep-db.", file=sys.stderr)
+            return 2
+        print("Desk database emptied.")
 
     api = None if args.no_scripted_elf else args.api
     results = asyncio.run(run_all(args.pack, args.logs, embedded=args.embedded, api=api))
