@@ -108,8 +108,9 @@ services:
       WORKSHOP_URL: "http://sims:8102"
       SLEIGH_URL: "http://sims:8103"
       LLM_MODE: "${LLM_MODE:-fake}"
-      GROQ_MODEL: "${GROQ_MODEL:-llama-3.3-70b-versatile}"
+      GROQ_MODEL: "${GROQ_MODEL:-qwen/qwen3.8-27b}"
       GROQ_API_KEY: "${GROQ_API_KEY:-}"
+      READ_RPM: "${READ_RPM:-0}"
     volumes:
       - ./.hatchet:/shared:ro
       - ./run_logs:/app/run_logs

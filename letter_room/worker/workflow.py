@@ -365,6 +365,7 @@ def build_letter_workflow(
     store: LetterRoomStore | None = None,
     elf_timeout: timedelta = timedelta(hours=24),
     sleigh_rpm: int = 0,
+    read_rpm: int = 0,
     auto_approve: bool = False,
 ) -> Workflow[LetterInput]:
     """Build and register the straight-chain letter workflow on `hatchet`."""
@@ -381,8 +382,18 @@ def build_letter_workflow(
         ),
     )
 
+    # Optional cap on model reads per minute across all workers (READ_RPM), so a burst
+    # of letters stays under the model provider's free-tier limits. Waiting for a
+    # slot happens in Hatchet's queue, not inside the task's execution timeout.
+    read_rate_limits = (
+        [RateLimit(dynamic_key="'model-read'", units=1, limit=read_rpm, duration="MINUTE")]
+        if read_rpm > 0
+        else None
+    )
+
     @workflow.durable_task(
         name="read",
+        rate_limits=read_rate_limits,
         retries=_READ_RETRIES,
         backoff_factor=2.0,
         backoff_max=timedelta(seconds=15),

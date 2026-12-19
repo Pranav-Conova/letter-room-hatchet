@@ -27,6 +27,8 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--llm-mode", default=os.getenv("LLM_MODE", "fake"), choices=["fake", "groq"])
     ap.add_argument("--sim-timeout", type=float, default=float(os.getenv("SIM_CALL_TIMEOUT", "4.0")))
     ap.add_argument("--sleigh-rpm", type=int, default=int(os.getenv("SLEIGH_RPM", "0")))
+    ap.add_argument("--read-rpm", type=int, default=int(os.getenv("READ_RPM", "0")),
+                    help="max model reads per minute (0 = no limit); use with LLM_MODE=groq")
     ap.add_argument("--elf-timeout-hours", type=float, default=24.0)
     ap.add_argument("--auto-approve", action="store_true")
     ap.add_argument("--db-url", default=os.getenv("APP_DATABASE_URL"))
@@ -67,6 +69,7 @@ def main(argv: list[str] | None = None) -> None:
         store=store,
         elf_timeout=timedelta(hours=args.elf_timeout_hours),
         sleigh_rpm=args.sleigh_rpm,
+        read_rpm=args.read_rpm,
         auto_approve=args.auto_approve,
     )
 

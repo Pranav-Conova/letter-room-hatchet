@@ -157,7 +157,7 @@ If you want to run the Python services and Vite dev server directly on your mach
 | `LLM_MODE` | Behavior |
 |---|---|
 | `fake` (default) | Uses [`letter_room/reader/fake_decisions.json`](letter_room/reader/fake_decisions.json) via Pydantic AI `FunctionModel`. No API key required; unrecorded letters route to `ask_elf`. The file holds hand-written answers for the 12 flag-pack letters and the 36 eval letters (marked `"source": "fixture..."`), not model output, so a `--mode fake` eval scores 36/36 by construction and only proves the pipeline runs. Score the real reader with `--mode groq`. |
-| `groq` | Uses Groq (`groq:${GROQ_MODEL:-llama-3.3-70b-versatile}`) with `HatchetDurability` enabled so model calls are checkpointed as Hatchet child tasks. |
+| `groq` | Uses Groq (`groq:${GROQ_MODEL:-qwen/qwen3.8-27b}`) with `HatchetDurability` enabled so model calls are checkpointed as Hatchet child tasks. |
 
 To run with Groq in Docker Compose:
 
@@ -182,6 +182,9 @@ docker compose up -d --build worker
 # Run the 36-letter reader evaluation (fake baseline, or groq with GROQ_API_KEY)
 .venv\Scripts\python scripts\run_eval.py --mode fake
 .venv\Scripts\python scripts\run_eval.py --mode groq --compare last
+# Worker in groq mode: READ_RPM=5 in .env caps model reads per minute (Hatchet rate limit on `read`), keeping a burst under Groq's 8,000 tokens/minute
+# Letters are read one at a time by default; --concurrency 3 reads three at once (mind Groq's free-tier limits)
+# Each letter's model answer goes to evals/responses.jsonl (emptied at the start of every run; --responses changes the path)
 
 # Build-check the frontend
 cd web; npm run build
