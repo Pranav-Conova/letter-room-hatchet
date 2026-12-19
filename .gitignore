@@ -36,3 +36,6 @@ Thumbs.db
 
 # Per-letter model answers from the last eval run (rewritten every run)
 evals/responses.jsonl
+
+# Private words hidden by scripts/export_transcripts.py
+.transcript-redact
