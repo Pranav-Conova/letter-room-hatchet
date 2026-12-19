@@ -15,6 +15,7 @@ from pathlib import Path
 from letter_room.catalog import DEFAULT_CATALOG_PATH
 from letter_room.evals import (
     DEFAULT_EVAL_LETTERS,
+    DEFAULT_RESPONSES_PATH,
     DEFAULT_RESULTS_DIR,
     compare_evals,
     find_latest_result,
@@ -29,10 +30,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--letters", type=Path, default=DEFAULT_EVAL_LETTERS)
     ap.add_argument("--catalog", type=Path, default=DEFAULT_CATALOG_PATH)
     ap.add_argument("--mode", default=os.getenv("LLM_MODE", "fake"), choices=["fake", "groq"])
-    ap.add_argument("--model", default=None, help="Override GROQ_MODEL (e.g. llama-3.3-70b-versatile)")
+    ap.add_argument("--model", default=None, help="Override GROQ_MODEL (e.g. qwen/qwen3.8-27b)")
     ap.add_argument("--results-dir", type=Path, default=DEFAULT_RESULTS_DIR)
     ap.add_argument("--compare", help="Pass 'last' or a path to an earlier results JSON")
-    ap.add_argument("--concurrency", type=int, default=1)
+    ap.add_argument("--concurrency", type=int, default=1,
+                    help="letters read at the same time (default 1; raise carefully on Groq's free tier)")
+    ap.add_argument("--responses", type=Path, default=DEFAULT_RESPONSES_PATH,
+                    help="JSONL file with each letter's model answer; emptied at the start of every run")
     ap.add_argument("--no-save", action="store_true")
     args = ap.parse_args(argv)
 
@@ -53,6 +57,7 @@ def main(argv: list[str] | None = None) -> int:
             mode=args.mode,
             model_name=args.model,
             concurrency=args.concurrency,
+            responses_path=args.responses,
         )
     )
     comparison = compare_evals(report, previous_report) if previous_report else None
@@ -61,6 +66,7 @@ def main(argv: list[str] | None = None) -> int:
     if not args.no_save:
         saved = save_eval_result(report, args.results_dir)
         print(f"\nSaved results to {saved}")
+    print(f"Model answers per letter: {args.responses}")
     return 0
 
 

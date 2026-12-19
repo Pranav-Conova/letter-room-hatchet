@@ -6,6 +6,7 @@ from collections import defaultdict
 from datetime import datetime, timezone
 import json
 import os
+import time
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +25,8 @@ from letter_room.reader import Decision, LetterInput, PROMPT_VERSION, Reading, c
 
 DEFAULT_EVAL_LETTERS = Path(__file__).resolve().parents[2] / "evals" / "letters.jsonl"
 DEFAULT_RESULTS_DIR = Path(__file__).resolve().parents[2] / "evals" / "results"
+# One line per letter with the model's answer, rewritten from empty on every eval run.
+DEFAULT_RESPONSES_PATH = Path(__file__).resolve().parents[2] / "evals" / "responses.jsonl"
 DECISIONS: tuple[Decision, ...] = ("grant", "refuse", "ask_elf")
 _TRANSIENT_MODEL_ERRORS = (
     ModelUnavailableError,
@@ -131,23 +134,63 @@ async def run_eval(
     model_name: str | None = None,
     concurrency: int = 1,
     max_retries: int = 4,
+    responses_path: Path | str | None = DEFAULT_RESPONSES_PATH,
 ) -> dict[str, Any]:
-    """Run only the `read` step across all eval letters and score the predictions."""
+    """Run only the `read` step across all eval letters and score the predictions.
+
+    Each letter's answer is appended to `responses_path` (JSONL) as soon as it
+    arrives, so it can be watched during a run. The file is emptied at the start
+    of every run. Pass None to skip it.
+    """
     resolved_mode = (mode or os.getenv("LLM_MODE", "fake")).strip().lower()
     catalog: Catalog = load_catalog(catalog_path)
     cases = load_eval_cases(letters_path)
     agent = create_reader(catalog, mode=resolved_mode, model_name=model_name)
     semaphore = asyncio.Semaphore(max(1, concurrency))
+    model_label = getattr(agent.model, "model_name", None) or resolved_mode  # e.g. qwen/qwen3.8-27b
+
+    responses_file = Path(responses_path) if responses_path else None
+    if responses_file:
+        responses_file.parent.mkdir(parents=True, exist_ok=True)
+        responses_file.write_text("", encoding="utf-8")  # fresh for every run
+
+    def _log_response(case: EvalCase, attempts: int, started: float, reading: Reading | None,
+                      error: Exception | None = None) -> None:
+        """Append one letter's model answer (or final error) to responses.jsonl."""
+        if not responses_file:
+            return
+        row = {
+            "case_ref": case.case_ref,
+            "tag": case.tag,
+            "child": case.child,
+            "body": case.body,
+            "expected_decision": case.expected_decision,
+            "expected_sku": case.expected_sku,
+            "correct": is_case_correct(case, reading) if reading else False,
+            "mode": resolved_mode,
+            "model": model_label,
+            "prompt_version": PROMPT_VERSION,
+            "attempts": attempts,
+            "duration_ms": int((time.monotonic() - started) * 1000),
+            # The answer after read_letter's code checks (catalog, confidence, one candidate).
+            "reading": reading.model_dump() if reading else None,
+            "error": f"{type(error).__name__}: {error}" if error else None,
+        }
+        with responses_file.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(row, ensure_ascii=False) + "\n")
 
     async def _eval_one(case: EvalCase) -> tuple[str, Reading]:
         letter = LetterInput(case_ref=case.case_ref, child=case.child, body=case.body)
         async with semaphore:
+            started = time.monotonic()
             for attempt in range(max_retries + 1):
                 try:
                     reading = await read_letter(agent, letter, catalog)
+                    _log_response(case, attempt + 1, started, reading)
                     return case.case_ref, reading
                 except _TRANSIENT_MODEL_ERRORS as exc:
                     if attempt >= max_retries:
+                        _log_response(case, attempt + 1, started, None, exc)
                         raise
                     retry_after = getattr(exc, "retry_after", None) or 0
                     await asyncio.sleep(max(float(retry_after), float(2**attempt)))

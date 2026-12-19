@@ -2,6 +2,7 @@
 
 from .runner import (
     DEFAULT_EVAL_LETTERS,
+    DEFAULT_RESPONSES_PATH,
     DEFAULT_RESULTS_DIR,
     EvalCase,
     compare_evals,
@@ -16,6 +17,7 @@ from .runner import (
 
 __all__ = [
     "DEFAULT_EVAL_LETTERS",
+    "DEFAULT_RESPONSES_PATH",
     "DEFAULT_RESULTS_DIR",
     "EvalCase",
     "compare_evals",

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 
 from letter_room.catalog import load_catalog
 from letter_room.evals import (
@@ -106,7 +107,7 @@ def test_summarize_and_compare_evals():
 
 
 def test_run_eval_fake_mode_completes():
-    report = asyncio.run(run_eval(mode="fake"))
+    report = asyncio.run(run_eval(mode="fake", responses_path=None))
     assert report["total"] == 36
     assert report["mode"] == "fake"
     assert len(report["results"]) == 36
@@ -129,7 +130,7 @@ def test_run_eval_retries_transient_model_503(monkeypatch, tmp_path):
         nonlocal attempts
         attempts += 1
         if attempts == 1:
-            raise ModelUnavailableError("llama-3.3-70b-versatile", "503 unavailable", body={})
+            raise ModelUnavailableError("qwen/qwen3.8-27b", "503 unavailable", body={})
         return await original_read(agent, letter, catalog)
 
     async def no_sleep(_seconds):
@@ -138,6 +139,18 @@ def test_run_eval_retries_transient_model_503(monkeypatch, tmp_path):
     monkeypatch.setattr("letter_room.evals.runner.read_letter", flaky_read)
     monkeypatch.setattr("letter_room.evals.runner.asyncio.sleep", no_sleep)
 
-    report = asyncio.run(run_eval(letters_path=letters_file, mode="fake", max_retries=2))
+    report = asyncio.run(run_eval(letters_path=letters_file, mode="fake", max_retries=2, responses_path=None))
     assert attempts == 2
     assert report["correct"] == 1
+
+
+def test_run_eval_writes_one_response_line_per_letter_and_clears_old_ones(tmp_path):
+    responses = tmp_path / "responses.jsonl"
+    responses.write_text('{"stale": true}\n', encoding="utf-8")  # from an earlier run
+    report = asyncio.run(run_eval(mode="fake", responses_path=responses))
+    rows = [json.loads(line) for line in responses.read_text(encoding="utf-8").splitlines()]
+    assert len(rows) == report["total"] == 36
+    assert not any("stale" in r for r in rows)
+    first = rows[0]
+    assert {"case_ref", "expected_decision", "correct", "reading", "attempts", "duration_ms"} <= first.keys()
+    assert first["reading"]["decision"] in {"grant", "refuse", "ask_elf"}
