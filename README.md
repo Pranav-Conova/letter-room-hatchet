@@ -4,6 +4,7 @@ A fault-tolerant letter-processing system for Santa's workshop, orchestrated wit
 
 - Design overview: [`DESIGN.html`](DESIGN.html)
 - Key architectural decisions: [`DECISIONS.md`](DECISIONS.md)
+- How AI coding tools were used (and the session transcripts): [`AI_USAGE.md`](AI_USAGE.md), [`transcripts/`](transcripts/)
 - Flag pack specification: [`take_home_pack/flag_pack/PACK.md`](take_home_pack/flag_pack/PACK.md)
 
 ---

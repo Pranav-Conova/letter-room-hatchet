@@ -8,6 +8,10 @@ and removes private details: e-mail addresses, API keys / tokens and the
 local Windows user name (plus any words listed in .transcript-redact,
 which git ignores). Internal reasoning and system reminders are left out.
 
+It also exports the Antigravity CLI session used in the middle of the
+project (Gemini). Antigravity IDE conversations are stored encrypted and
+cannot be exported.
+
     python scripts/export_transcripts.py                 # default sessions below
     python scripts/export_transcripts.py <session-id> ...
 """
@@ -23,11 +27,14 @@ ROOT = Path(__file__).resolve().parents[1]
 PROJECT_DIR = Path.home() / ".claude" / "projects" / re.sub(r"[:\\/ ]", "-", str(ROOT))
 OUT_DIR = ROOT / "transcripts"
 
-# Sessions with real work in them (a one-line "hi" session is skipped).
+# The build session. Skipped: a one-line "hi" session and a demo-video-script session.
 DEFAULT_SESSIONS = [
     "45268cd8-e49f-4ded-b3c7-b9cac16fa35e",  # main build session: design -> sims -> tests -> desk -> evals
-    "161b3d34-9694-40fe-bfbd-c591e240f8ef",  # demo video script
 ]
+
+# Antigravity CLI session with Letter Room work (18-19 Dec: worker, API, desk, evals).
+ANTIGRAVITY_BRAIN = Path.home() / ".gemini" / "antigravity-cli" / "brain"
+DEFAULT_ANTIGRAVITY_SESSIONS = ["f2575edd-87a5-4f09-80cd-dfeb294963cc"]
 
 RESULT_LIMIT = 1500   # characters of each tool result to keep
 INPUT_LIMIT = 3000    # characters of each tool input to keep
@@ -143,13 +150,60 @@ def export(session_id: str) -> Path:
     return out
 
 
+def export_antigravity(session_id: str) -> Path:
+    """Export one Antigravity CLI session (Gemini) to transcripts/<date>-antigravity-<id>.md."""
+    chunks = ANTIGRAVITY_BRAIN / session_id / ".system_generated" / "logs" / "chunks" / "transcript"
+    # The chunk files are byte slices of one JSONL stream: join them, then split into lines.
+    blob = "".join(f.read_text(encoding="utf-8") for f in sorted(chunks.glob("*.jsonl")))
+    rows = [json.loads(line) for line in blob.splitlines() if line.strip()]
+
+    lines: list[str] = []
+    for row in rows:
+        ts = (row.get("created_at") or "")[:16].replace("T", " ")
+        kind = row.get("type")
+        if kind == "USER_INPUT":
+            m = re.search(r"<USER_REQUEST>(.*?)</USER_REQUEST>", row.get("content", ""), re.S)
+            text = (m.group(1) if m else row.get("content", "")).strip()
+            if text:
+                lines.append(f"## User ({ts} UTC)\n\n{text}\n")
+        elif kind == "PLANNER_RESPONSE":
+            if (row.get("content") or "").strip():
+                lines.append(f"**Gemini (Antigravity):**\n\n{row['content'].strip()}\n")
+            for call in row.get("tool_calls") or []:
+                args = call.get("args", {})
+                desc = args.get("toolSummary", "").strip('"') if isinstance(args, dict) else ""
+                shown = json.dumps(args, indent=2, ensure_ascii=False)
+                title = f"tool: {call.get('name')}" + (f" — {desc}" if desc else "")
+                lines.append(f"<details><summary>{title}</summary>\n\n{_fence(_short(shown, INPUT_LIMIT))}\n\n</details>\n")
+        elif kind == "GENERIC" and (row.get("content") or "").strip():
+            lines.append(f"<details><summary>result</summary>\n\n{_fence(_short(row['content'], RESULT_LIMIT))}\n\n</details>\n")
+        # SYSTEM_MESSAGE rows and the model's internal "thinking" are left out.
+
+    first_ts = next((r.get("created_at", "")[:10] for r in rows if r.get("created_at")), "unknown")
+    header = (
+        f"# Antigravity CLI session {session_id[:8]} (Gemini)\n\n"
+        f"Started {first_ts} (times in UTC). Exported with `scripts/export_transcripts.py`: tool results are "
+        "shortened, internal reasoning and system messages are omitted, and e-mail addresses, API keys, tokens "
+        "and the local user name are redacted.\n\n---\n"
+    )
+    OUT_DIR.mkdir(exist_ok=True)
+    out = OUT_DIR / f"{first_ts}-antigravity-{session_id[:8]}.md"
+    out.write_text(redact(header + "\n".join(lines)), encoding="utf-8")
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("sessions", nargs="*", default=DEFAULT_SESSIONS)
+    ap.add_argument("sessions", nargs="*", default=DEFAULT_SESSIONS, help="Claude Code session ids")
+    ap.add_argument("--antigravity", nargs="*", default=DEFAULT_ANTIGRAVITY_SESSIONS,
+                    help="Antigravity CLI session ids")
     args = ap.parse_args(argv)
     for sid in args.sessions:
         out = export(sid)
         print(f"{sid[:8]} -> {out.relative_to(ROOT)} ({out.stat().st_size // 1024} KB)")
+    for sid in args.antigravity:
+        out = export_antigravity(sid)
+        print(f"antigravity {sid[:8]} -> {out.relative_to(ROOT)} ({out.stat().st_size // 1024} KB)")
     return 0
 
 
