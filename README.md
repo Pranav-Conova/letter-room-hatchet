@@ -50,9 +50,20 @@ docker compose ps
 ```
 
 Open:
-- **Elf's Desk (React UI):** http://localhost:5173
+- **Elf's Desk (React UI):** http://localhost:5173 (opens on the **Flow** view; **Inbox** and **Approvals** are in the top bar)
 - **Hatchet Dashboard (DAG view):** http://localhost:8888 (`admin@example.com` / `Admin123!!`)
 - **API Docs (Swagger):** http://localhost:8000/docs
+
+### The Elf's desk
+
+| Page | Route | What it is for |
+|---|---|---|
+| Flow | `/flow` | Live picture of every letter. Left: letters. Middle: the worker (read, Elf gate, outcome, undo) and the outcome store (booked / refused). Right: Stockroom, Workshop, Sleigh. Each letter is a coloured token that moves to the step it is on; a red pulse means a fault hit and it is retrying, amber means it waits for an Elf. Each simulator shows one dot per committed effect, so a booked letter appears exactly once in each (1/1/1); ↻ marks a replayed call. |
+| Inbox | `/inbox` | Letters by state: needs you, in progress, done. |
+| Letter | `/letters/:caseRef` | The agent's reasoning, each step and every tool call (slow, retrying, waiting, failed). Deep-linkable. |
+| Approvals | `/approvals`, `/approvals/:caseRef` | Decisions the agent handed up. |
+
+Flow updates through one SSE stream (`GET /api/flow/events`, snapshot at `GET /api/flow`).
 
 > **Note:** On the Elf's desk, click **+ Send letter** to test a wish. Letters recorded in `letter_room/reader/fake_decisions.json` are granted/refused automatically; unrecorded letters (e.g., `"Surprise me!"`) pause at `elf_gate` and appear under **Needs you** / **Approvals**.
 
@@ -83,6 +94,7 @@ Run the 12-letter flag pack cleanly from fresh simulator state:
 
    This script:
    - refuses to start unless all three simulators are fresh (call counter 0), because the fault schedule is keyed by call number (`--allow-dirty` skips this),
+   - empties the desk database (letters, steps, tool calls, approvals; not Hatchet's own database) so the desk shows only this run (`--keep-db` skips this),
    - clears `run_logs/outcomes.jsonl`,
    - runs a scripted Elf that approves every open approval through the desk API (`POST /api/approvals/{case_ref}/decision`), as `PACK.md` requires; it needs `api` running (`--api` changes the URL, `--no-scripted-elf` turns it off when the worker uses `--auto-approve`),
    - triggers all 12 letters in `take_home_pack/flag_pack/flag_letters.jsonl` concurrently via Hatchet,
@@ -90,6 +102,14 @@ Run the 12-letter flag pack cleanly from fresh simulator state:
    - runs `take_home_pack/flag_pack/digest.py` to print the `LR-XXXX-XXXX-XXXX` flag.
 
 3. Open [`take_home_pack/flag_pack/check.html`](take_home_pack/flag_pack/check.html) locally in your browser and paste the printed flag to verify it.
+
+The effect logs and flag from the final run are in [`handin/final_run/`](handin/final_run/) (flag `LR-18BB-AE38-D6EF`, 8/8 faults fired).
+
+> Restarting the `sims` container empties `run_logs/`. Copy the logs first if you need them.
+
+### Simulator latency
+
+Every simulator call waits 0.5 s before it runs, like a real network service (`--latency`, `0` turns it off). Fault timings stay on the same side of the worker's 4 s call timeout: `slow` takes 2.5 s and succeeds; `timeout` and `lose_response_after_commit` hold 6.5 s and the worker times out.
 
 ---
 
@@ -152,8 +172,11 @@ docker compose up -d --build worker
 ## Useful Commands
 
 ```powershell
-# Run unit & API tests
+# Run unit & API tests (fast, no Docker needed)
 .venv\Scripts\python -m pytest -v
+
+# Run the worker-kill test (R3; needs `docker compose up`, about 30 s)
+.venv\Scripts\python -m pytest -m integration tests\test_worker_kill.py -s
 
 # Run the 36-letter reader evaluation (fake baseline, or groq with GROQ_API_KEY)
 .venv\Scripts\python scripts\run_eval.py --mode fake
@@ -177,7 +200,31 @@ docker compose down
 
 ---
 
+## Worker-kill test (R3)
+
+[`tests/test_worker_kill.py`](tests/test_worker_kill.py) proves "never do a thing twice, never drop a wish" with real kills, not a description:
+
+1. It starts its own simulator container (host ports 8201-8203, fresh logs, 0.4 s latency so calls are in flight) and a worker container in a private Hatchet namespace. The stack's own simulators and worker are not touched.
+2. It submits 8 grantable letters.
+3. It runs `docker kill` (SIGKILL, no cleanup) on the worker twice: after the first reserve commits, and after the first build commits. A new worker starts after each kill.
+4. When every run has finished, it reads the simulators' effect logs and asserts: every letter booked, exactly one reserve, one build and one book per letter with the right SKU, no undo effects, one outcome per letter.
+
+A typical run prints:
+
+```
+effects committed at kill 1: {'stockroom': 8, 'workshop': 0, 'sleigh': 0}
+effects committed at kill 2: {'stockroom': 8, 'workshop': 2, 'sleigh': 0}
+calls received per simulator: {'stockroom': 8, 'workshop': 10, 'sleigh': 8} (effects per simulator: 8)
+```
+
+Workshop got 10 calls for 8 effects: two builds committed just as the worker died, Hatchet ran those steps again on the new worker, and the simulator answered from its idempotency record (`replayed`) instead of building twice.
+
+The test is marked `integration` and skipped by plain `pytest`. Workers run in containers because the Hatchet SDK's worker does not start natively on Windows (it registers `SIGQUIT`). If your compose project is not called `tryagain`, set `KILLTEST_NETWORK`, `KILLTEST_WORKER_IMAGE` and `KILLTEST_SIMS_IMAGE`.
+
+---
+
 ## Current Status & What's Left
 
 - **Implemented:** Simulators (`letter_room/sims/`), JSON-backed fake & Groq reader (`letter_room/reader/`), Hatchet workflow & worker (`letter_room/worker/`), Postgres read model (`letter_room/db/`), FastAPI REST + SSE API (`letter_room/api/`), React Elf's desk (`web/`), 36-letter evaluation suite (`evals/`, `letter_room/evals/`, `scripts/run_eval.py`), and `docker-compose.yml`.
-- **Remaining:** Automated subprocess worker-kill integration tests (`R3`), `elf_gate` restart/timeout tests (`R4`), and running the eval suite with `LLM_MODE=groq` + iterating on a prompt change (`R5`).
+- **Done since:** Flow view on the desk, worker-kill integration test (`R3`, `tests/test_worker_kill.py`), 0.5 s default simulator latency, flag-pack run empties the desk DB, final run logs in `handin/final_run/`.
+- **Remaining:** `elf_gate` restart/timeout tests (`R4`), and running the eval suite with `LLM_MODE=groq` + one prompt change measured by it (`R5`).
