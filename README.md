@@ -175,8 +175,9 @@ docker compose up -d --build worker
 # Run unit & API tests (fast, no Docker needed)
 .venv\Scripts\python -m pytest -v
 
-# Run the worker-kill test (R3; needs `docker compose up`, about 30 s)
-.venv\Scripts\python -m pytest -m integration tests\test_worker_kill.py -s
+# Run the integration tests: worker kill (R3) and Elf gate restart/timeout (R4)
+# Needs `docker compose up`; about 2.5 minutes
+.venv\Scripts\python -m pytest -m integration -s
 
 # Run the 36-letter reader evaluation (fake baseline, or groq with GROQ_API_KEY)
 .venv\Scripts\python scripts\run_eval.py --mode fake
@@ -219,7 +220,20 @@ calls received per simulator: {'stockroom': 8, 'workshop': 10, 'sleigh': 8} (eff
 
 Workshop got 10 calls for 8 effects: two builds committed just as the worker died, Hatchet ran those steps again on the new worker, and the simulator answered from its idempotency record (`replayed`) instead of building twice.
 
-The test is marked `integration` and skipped by plain `pytest`. Workers run in containers because the Hatchet SDK's worker does not start natively on Windows (it registers `SIGQUIT`). If your compose project is not called `tryagain`, set `KILLTEST_NETWORK`, `KILLTEST_WORKER_IMAGE` and `KILLTEST_SIMS_IMAGE`.
+## Elf gate restart and timeout tests (R4)
+
+[`tests/test_elf_gate_restart.py`](tests/test_elf_gate_restart.py) sends a letter the fake reader has no answer for, so `elf_gate` waits durably for the event `elf:decision:<case_ref>` or a timer. While it waits, the worker container is SIGKILLed and a new one started.
+
+| Test | What happens | Asserted |
+|---|---|---|
+| Approval after a restart | The Elf's decision (the same event the desk's approve button pushes) arrives after the kill. | Run completes; `decision_source` is `elf`; exactly one reserve, build and book of the SKU the Elf chose; outcome `booked`. |
+| Timeout after a restart | Nobody answers. The worker runs with a 60 s Elf timeout and is killed 15 s into the wait. | Run completes; `decision_source` is `timeout`; kind "please write to us again" reply; no simulator call at all; outcome `refused`; the deadline was not extended by the restart (measured 58 s in total for 60 s). |
+
+Hatchet replays the durable wait after a restart, so the timer keeps counting from when the wait began. Changing the wait's duration in code between attempts makes Hatchet fail the task with `NonDeterminismError`.
+
+Both integration test files share [`tests/integration_stack.py`](tests/integration_stack.py) (a private simulator container, worker containers and a private Hatchet namespace per test).
+
+The integration tests are marked `integration` and skipped by plain `pytest`. Workers run in containers because the Hatchet SDK's worker does not start natively on Windows (it registers `SIGQUIT`). If your compose project is not called `tryagain`, set `KILLTEST_NETWORK`, `KILLTEST_WORKER_IMAGE` and `KILLTEST_SIMS_IMAGE`.
 
 ---
 
@@ -227,4 +241,5 @@ The test is marked `integration` and skipped by plain `pytest`. Workers run in c
 
 - **Implemented:** Simulators (`letter_room/sims/`), JSON-backed fake & Groq reader (`letter_room/reader/`), Hatchet workflow & worker (`letter_room/worker/`), Postgres read model (`letter_room/db/`), FastAPI REST + SSE API (`letter_room/api/`), React Elf's desk (`web/`), 36-letter evaluation suite (`evals/`, `letter_room/evals/`, `scripts/run_eval.py`), and `docker-compose.yml`.
 - **Done since:** Flow view on the desk, worker-kill integration test (`R3`, `tests/test_worker_kill.py`), 0.5 s default simulator latency, flag-pack run empties the desk DB, final run logs in `handin/final_run/`.
-- **Remaining:** `elf_gate` restart/timeout tests (`R4`), and running the eval suite with `LLM_MODE=groq` + one prompt change measured by it (`R5`).
+- **Also done:** `elf_gate` restart/timeout integration tests (`R4`, `tests/test_elf_gate_restart.py`).
+- **Remaining:** running the eval suite with `LLM_MODE=groq` + one prompt change measured by it (`R5`).
