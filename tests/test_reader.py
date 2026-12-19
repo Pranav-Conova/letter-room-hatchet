@@ -165,3 +165,42 @@ def test_groq_mode_builds_expected_model(monkeypatch):
     catalog = load_catalog(PACK / "catalog.json")
     agent = create_reader(catalog, mode="groq")
     assert getattr(agent.model, "model_name", None) == "llama-3.3-70b-versatile"
+
+
+# ---------- model failures ----------
+
+import pytest
+from pydantic_ai import Agent
+from pydantic_ai.exceptions import ModelHTTPError, UnexpectedModelBehavior
+from pydantic_ai.models.function import FunctionModel
+
+from letter_room.reader import read_letter_or_ask_elf
+
+_LETTER = LetterInput(case_ref="NP-ERR", child="Ada", body="A blue kite please.")
+
+
+def _failing_agent(exc: Exception) -> Agent:
+    """An agent whose model always raises `exc`."""
+    def _raise(messages, info):
+        raise exc
+    return Agent(FunctionModel(_raise), output_type=Reading)
+
+
+@pytest.mark.parametrize("exc", [
+    ModelHTTPError(401, "groq:test", body="invalid api key"),
+    ModelHTTPError(503, "groq:test", body="unavailable"),
+    UnexpectedModelBehavior("output kept failing the Reading schema"),
+])
+def test_worker_read_sends_model_failures_to_elf(exc):
+    catalog = load_catalog(PACK / "catalog.json")
+    reading = asyncio.run(read_letter_or_ask_elf(_failing_agent(exc), _LETTER, catalog))
+    assert reading.decision == "ask_elf"
+    assert reading.sku is None
+    assert type(exc).__name__ in reading.reason
+
+
+def test_read_letter_still_raises_retryable_errors_for_evals():
+    """The eval runner retries transient errors, so read_letter must not swallow them."""
+    catalog = load_catalog(PACK / "catalog.json")
+    with pytest.raises(ModelHTTPError):
+        asyncio.run(read_letter(_failing_agent(ModelHTTPError(503, "groq:test")), _LETTER, catalog))

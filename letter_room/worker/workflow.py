@@ -24,7 +24,7 @@ from hatchet_sdk import (
 from pydantic_ai import Agent
 
 from letter_room.catalog import Catalog
-from letter_room.reader.agent import read_letter
+from letter_room.reader.agent import read_letter_or_ask_elf
 from letter_room.reader.models import LetterInput, Reading
 from letter_room.worker.outcomes import record_outcome
 from letter_room.worker.sim_client import (
@@ -41,6 +41,11 @@ WORKFLOW_NAME = "letter-room"
 _STEP_RETRIES = 10
 _STEP_BACKOFF_MAX = timedelta(seconds=30)
 _STEP_EXECUTION_TIMEOUT = timedelta(seconds=15)
+# read: a few retries for non-model failures (e.g. a Postgres blip in the
+# progress recorder), and a timeout above the worst case of the model task's
+# own retries (5 attempts, backoff capped at 30 s).
+_READ_RETRIES = 3
+_READ_EXECUTION_TIMEOUT = timedelta(seconds=180)
 
 
 def elf_decision_event_key(case_ref: str) -> str:
@@ -376,10 +381,17 @@ def build_letter_workflow(
         ),
     )
 
-    @workflow.durable_task(name="read", execution_timeout=timedelta(seconds=60))
+    @workflow.durable_task(
+        name="read",
+        retries=_READ_RETRIES,
+        backoff_factor=2.0,
+        backoff_max=timedelta(seconds=15),
+        execution_timeout=_READ_EXECUTION_TIMEOUT,
+    )
     async def read_task(input: LetterInput, ctx: DurableContext) -> dict[str, Any]:
         recorder.start_read(input, ctx.workflow_run_id)
-        reading = await read_letter(reader_agent, input, catalog)
+        # Model failures become ask_elf inside; only non-model errors fail the task.
+        reading = await read_letter_or_ask_elf(reader_agent, input, catalog)
         recorder.finish_read(input.case_ref, reading)
         return {
             **reading.model_dump(),

@@ -6,7 +6,12 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from pydantic_ai import Agent
-from pydantic_ai.exceptions import ModelQuotaExceededError, ModelRequestRejectedError
+from pydantic_ai.exceptions import (
+    ModelAPIError,
+    ModelQuotaExceededError,
+    ModelRequestRejectedError,
+    UnexpectedModelBehavior,
+)
 
 if TYPE_CHECKING:
     from pydantic_ai.durable_exec.hatchet import HatchetDurability
@@ -125,25 +130,62 @@ def create_reader(
     )
 
 
+# Every model failure the worker turns into an Elf decision. ModelAPIError
+# covers HTTP errors (bad key, 4xx, 5xx), timeouts, rate limits and
+# unavailability; UnexpectedModelBehavior covers output that kept failing the
+# Reading schema after Pydantic AI's own output retries.
+MODEL_FAILURES: tuple[type[Exception], ...] = (ModelAPIError, UnexpectedModelBehavior)
+
+
+def elf_fallback_reading(letter: LetterInput, reason: str) -> Reading:
+    """A Reading that hands the letter to an Elf instead of guessing."""
+    return Reading(
+        request_summary="Model call could not complete",
+        decision="ask_elf",
+        sku=None,
+        candidates=[],
+        reason=reason,
+        confidence=0.0,
+        letter_text=(
+            f"Dear {letter.child}, an elf is looking over your letter right now "
+            "and will get back to you soon."
+        ),
+    )
+
+
 async def read_letter(
     agent: Agent[None, Reading],
     letter: LetterInput,
     catalog: Catalog,
 ) -> Reading:
-    """Run the reader agent on one letter and enforce code-level validation."""
+    """Run the reader agent on one letter and enforce code-level validation.
+
+    Rejected and quota errors become ask_elf here, since retrying cannot fix
+    them. Other model errors are raised, so callers can retry them (the eval
+    runner does); the worker uses read_letter_or_ask_elf instead.
+    """
     try:
         result = await agent.run(format_letter_prompt(letter))
     except (ModelRequestRejectedError, ModelQuotaExceededError) as exc:
-        return Reading(
-            request_summary="Model call could not complete",
-            decision="ask_elf",
-            sku=None,
-            candidates=[],
-            reason=f"Model call failed ({type(exc).__name__}); routing to Elf.",
-            confidence=0.0,
-            letter_text=(
-                f"Dear {letter.child}, an elf is looking over your letter right now "
-                "and will get back to you soon."
-            ),
-        )
+        return elf_fallback_reading(letter, f"Model call failed ({type(exc).__name__}); routing to Elf.")
     return validate_reading(result.output, catalog)
+
+
+async def read_letter_or_ask_elf(
+    agent: Agent[None, Reading],
+    letter: LetterInput,
+    catalog: Catalog,
+) -> Reading:
+    """Worker entry point: any model failure left after retries goes to an Elf.
+
+    In the worker, transient model errors were already retried by the
+    HatchetDurability model task. Whatever still fails (a bad API key, a 4xx,
+    retries used up, output that never matched the schema) must not refuse
+    the child's letter, so a person decides instead.
+    """
+    try:
+        return await read_letter(agent, letter, catalog)
+    except MODEL_FAILURES as exc:
+        return elf_fallback_reading(
+            letter, f"Model call failed after retries ({type(exc).__name__}); routing to Elf."
+        )

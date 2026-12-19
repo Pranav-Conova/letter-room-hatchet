@@ -82,7 +82,9 @@ Run the 12-letter flag pack cleanly from fresh simulator state:
    ```
 
    This script:
+   - refuses to start unless all three simulators are fresh (call counter 0), because the fault schedule is keyed by call number (`--allow-dirty` skips this),
    - clears `run_logs/outcomes.jsonl`,
+   - runs a scripted Elf that approves every open approval through the desk API (`POST /api/approvals/{case_ref}/decision`), as `PACK.md` requires; it needs `api` running (`--api` changes the URL, `--no-scripted-elf` turns it off when the worker uses `--auto-approve`),
    - triggers all 12 letters in `take_home_pack/flag_pack/flag_letters.jsonl` concurrently via Hatchet,
    - waits for all 12 runs to finish (Docker automatically restarts `worker` after `f4`/`f6` `kill_worker_after_commit` faults via `restart: unless-stopped`), and
    - runs `take_home_pack/flag_pack/digest.py` to print the `LR-XXXX-XXXX-XXXX` flag.
