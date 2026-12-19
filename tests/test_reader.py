@@ -164,7 +164,7 @@ def test_groq_mode_builds_expected_model(monkeypatch):
     monkeypatch.setenv("GROQ_API_KEY", "gsk-dummy-test-key")
     catalog = load_catalog(PACK / "catalog.json")
     agent = create_reader(catalog, mode="groq")
-    assert getattr(agent.model, "model_name", None) == "llama-3.3-70b-versatile"
+    assert getattr(agent.model, "model_name", None) == "qwen/qwen3.8-27b"
 
 
 # ---------- model failures ----------
@@ -204,3 +204,34 @@ def test_read_letter_still_raises_retryable_errors_for_evals():
     catalog = load_catalog(PACK / "catalog.json")
     with pytest.raises(ModelHTTPError):
         asyncio.run(read_letter(_failing_agent(ModelHTTPError(503, "groq:test")), _LETTER, catalog))
+
+
+# ---------- SKU cleaning ----------
+
+def test_sku_wrapped_in_stray_symbols_is_cleaned_and_granted():
+    """Real qwen answer for NP-NMW8 ("one red bicycle please"): sku came back as '/>BIKE-RED</'."""
+    catalog = load_catalog(PACK / "catalog.json")
+    reading = Reading(
+        request_summary="Mira asks for one red bicycle.",
+        decision="grant",
+        sku="'/>BIKE-RED</'",
+        candidates=["'/>BIKE-RED</'"],
+        reason="Clear request.",
+        confidence=0.98,
+        letter_text="Dear Mira, your red bicycle is on its way!",
+    )
+    checked = validate_reading(reading, catalog)
+    assert checked.decision == "grant"
+    assert checked.sku == "BIKE-RED"
+    assert checked.candidates == ["BIKE-RED"]
+
+
+def test_cleaning_fixes_case_but_never_invents_a_sku():
+    from letter_room.reader.agent import clean_sku
+
+    catalog = load_catalog(PACK / "catalog.json")
+    assert clean_sku(" bike-red ", catalog) == "BIKE-RED"
+    # Letters inside the tags survive ("SKUTELESCOPESKU"), so it is not a catalog SKU: unchanged.
+    assert clean_sku("<sku>TELESCOPE</sku>", catalog) == "<sku>TELESCOPE</sku>"
+    assert clean_sku("DRAGON-99", catalog) == "DRAGON-99"  # not in the catalog: unchanged, still rejected
+    assert clean_sku(None, catalog) is None
