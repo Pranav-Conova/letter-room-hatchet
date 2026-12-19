@@ -165,3 +165,14 @@ export function formatRelativeAge(dateMs: number): string {
   if (diffMin < 60) return `${diffMin} min ago`;
   return `${Math.floor(diffMin / 60)}h ago`;
 }
+
+/** Snapshot behind the Flow view: recent letters plus every step and tool call. */
+export interface FlowSnapshot {
+  letters: LetterRow[];
+  steps: StepRow[];
+  tool_calls: ToolCallRow[];
+}
+
+export function fetchFlow() {
+  return requestJson<FlowSnapshot>("/api/flow");
+}

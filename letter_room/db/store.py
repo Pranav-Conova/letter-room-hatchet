@@ -466,6 +466,38 @@ class LetterRoomStore:
                 "all": int(row["all_count"]),
             }
 
+    def flow_snapshot(self, limit: int = 30) -> dict[str, Any]:
+        """Recent letters with all their steps and tool calls, for the desk's Flow view.
+
+        One consistent read (REPEATABLE READ) so a letter's steps and tool calls
+        always match its status in the same snapshot.
+        """
+        with self._connect() as conn, conn.transaction():
+            conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+            # Newest `limit` letters, returned oldest first so colours stay stable.
+            letters = conn.execute(
+                """
+                SELECT * FROM (
+                    SELECT * FROM letters ORDER BY created_at DESC LIMIT %s
+                ) recent ORDER BY created_at ASC, case_ref ASC
+                """,
+                (limit,),
+            ).fetchall()
+            refs = [row["case_ref"] for row in letters]
+            steps = conn.execute(
+                "SELECT * FROM steps WHERE case_ref = ANY(%s) ORDER BY case_ref, step_order",
+                (refs,),
+            ).fetchall()
+            tool_calls = conn.execute(
+                "SELECT * FROM tool_calls WHERE case_ref = ANY(%s) ORDER BY started_at",
+                (refs,),
+            ).fetchall()
+        return {
+            "letters": [_serialize_row(r) for r in letters],
+            "steps": [_serialize_row(r) for r in steps],
+            "tool_calls": [_serialize_row(r) for r in tool_calls],
+        }
+
     def get_letter_detail(self, case_ref: str) -> dict[str, Any] | None:
         with self._connect() as conn, conn.transaction():
             conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")

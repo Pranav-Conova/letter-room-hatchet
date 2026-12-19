@@ -45,6 +45,9 @@ export function Layout() {
             <span>Elf&apos;s Desk</span>
           </div>
           <nav className="nav">
+            <NavLink to="/flow" className={({ isActive }) => (isActive ? "active" : "")}>
+              Flow
+            </NavLink>
             <NavLink to="/inbox" className={({ isActive }) => (isActive ? "active" : "")}>
               Inbox
             </NavLink>

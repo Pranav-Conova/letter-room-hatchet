@@ -198,6 +198,38 @@ def create_app(
             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
         )
 
+    @app.get("/api/flow")
+    async def get_flow(request: Request, limit: int = Query(30, ge=1, le=100)) -> dict[str, Any]:
+        """Snapshot for the Flow view: recent letters plus their steps and tool calls."""
+        return request.app.state.store.flow_snapshot(limit)
+
+    @app.get("/api/flow/events")
+    async def stream_flow(request: Request, limit: int = Query(30, ge=1, le=100)) -> StreamingResponse:
+        """Live Flow view: send a new snapshot whenever anything changes (polls the DB every 0.5 s)."""
+        db: LetterRoomStore = request.app.state.store
+
+        async def event_stream() -> AsyncIterator[str]:
+            last_serialized = ""
+            last_ping = time.monotonic()
+            while not await request.is_disconnected():
+                current = db.flow_snapshot(limit)
+                serialized = json.dumps(current, sort_keys=True)
+                if serialized != last_serialized:
+                    last_serialized = serialized
+                    last_ping = time.monotonic()
+                    yield _sse_frame("flow", current)
+                elif time.monotonic() - last_ping >= 15.0:
+                    # Keep proxies from closing an idle stream.
+                    last_ping = time.monotonic()
+                    yield _sse_frame("ping", {})
+                await asyncio.sleep(0.5)
+
+        return StreamingResponse(
+            event_stream(),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        )
+
     @app.get("/api/approvals/events")
     async def stream_approval_badge(request: Request) -> StreamingResponse:
         db: LetterRoomStore = request.app.state.store

@@ -325,3 +325,243 @@ th {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- Flow view ---------- */
+
+.flow-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.flow-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.flow-legend .dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  vertical-align: -2px;
+  background: #8a948f;
+}
+
+.flow-legend .dot.retrying {
+  background: var(--bad);
+}
+
+.flow-legend .dot.waiting {
+  background: #d69e00;
+}
+
+.flow-stale,
+.flow-error {
+  background: var(--warn-soft);
+  color: var(--warn);
+  border: 1px solid #f0d48a;
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+
+/* Three columns; the token layer sits on top of all of them. */
+.flow-board {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.flow-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.flow-col-title {
+  margin: 4px 0 0;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.flow-letter {
+  display: block;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 6px solid;
+  border-radius: 8px;
+  padding: 8px 46px 8px 10px;
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.flow-letter:hover {
+  text-decoration: none;
+  border-color: var(--accent);
+}
+
+.flow-letter-note {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.flow-box {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* A station: title on top, room for a row or two of tokens below. */
+.flow-station {
+  position: relative;
+  min-height: 64px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: #fbfcfb;
+}
+
+.flow-station-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Token-sized placeholders: they wrap, so a busy station grows instead of overflowing. */
+.flow-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.flow-slot {
+  width: 26px;
+  height: 26px;
+}
+
+.flow-count {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.flow-station-good {
+  background: var(--accent-soft);
+}
+
+.flow-station-muted {
+  background: #f1f2f3;
+}
+
+.flow-station-warn {
+  min-height: 44px;
+  background: var(--bad-soft);
+}
+
+.flow-committed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.flow-committed .muted {
+  margin-right: 4px;
+}
+
+.flow-pip {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+}
+
+.replay {
+  font-weight: 700;
+}
+
+/* Token layer: covers the board but lets clicks through except on tokens. */
+.flow-tokens {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.flow-token {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 22px;
+  text-align: center;
+  pointer-events: auto;
+  /* The travel animation: every move between stations glides. */
+  transition: transform 0.8s ease-in-out;
+}
+
+.flow-token:hover {
+  text-decoration: none;
+  z-index: 2;
+}
+
+.flow-token.retrying,
+.flow-token.failed {
+  animation: flow-ring-red 1s ease-in-out infinite;
+}
+
+.flow-token.waiting {
+  animation: flow-ring-amber 1.4s ease-in-out infinite;
+}
+
+@keyframes flow-ring-red {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(180, 35, 24, 0.7);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(180, 35, 24, 0);
+  }
+}
+
+@keyframes flow-ring-amber {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(214, 158, 0, 0.8);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(214, 158, 0, 0);
+  }
+}
+
+@media (max-width: 860px) {
+  .flow-board {
+    grid-template-columns: 1fr;
+  }
+}

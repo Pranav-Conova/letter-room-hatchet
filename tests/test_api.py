@@ -87,6 +87,14 @@ class FakeStore:
             "approval": self.approvals.get(case_ref),
         }
 
+    def flow_snapshot(self, limit: int = 30):
+        refs = list(self.letters)[-limit:]
+        return {
+            "letters": [self.letters[r] for r in refs],
+            "steps": [s for r in refs for s in self.steps.get(r, [])],
+            "tool_calls": [t for r in refs for t in self.tool_calls.get(r, [])],
+        }
+
     def list_approvals(self, status_filter: str = "open"):
         rows = list(self.approvals.values())
         if status_filter == "open":
@@ -293,3 +301,18 @@ def test_hatchet_push_failure_reopens_approval_for_retry():
         )
         assert recovered.status_code == 200
         assert store.approvals["LR-RETRY"]["status"] == "approved"
+
+
+def test_flow_snapshot_returns_letters_steps_and_tool_calls():
+    store = FakeStore()
+    store.create_letter(case_ref="NP-1", child="Ada", body="A red bicycle please")
+    store.steps["NP-1"].append({"case_ref": "NP-1", "step_name": "reserve", "step_order": 3, "status": "running"})
+    store.tool_calls["NP-1"].append({"case_ref": "NP-1", "service": "stockroom", "op": "reserve", "status": "done"})
+    app = create_app(store=store, hatchet=object(), catalog=load_catalog(PACK / "catalog.json"))
+    with TestClient(app) as client:
+        resp = client.get("/api/flow")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert [l["case_ref"] for l in data["letters"]] == ["NP-1"]
+    assert data["steps"][0]["step_name"] == "reserve"
+    assert data["tool_calls"][0]["service"] == "stockroom"
