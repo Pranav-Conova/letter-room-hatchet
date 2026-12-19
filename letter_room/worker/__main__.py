@@ -69,7 +69,9 @@ def main(argv: list[str] | None = None) -> None:
         store=store,
         elf_timeout=timedelta(hours=args.elf_timeout_hours),
         sleigh_rpm=args.sleigh_rpm,
-        read_rpm=args.read_rpm,
+        # The read cap protects Groq's token budget; the fake reader makes no
+        # model call, so a READ_RPM left in .env must not slow fake runs.
+        read_rpm=args.read_rpm if args.llm_mode == "groq" else 0,
         auto_approve=args.auto_approve,
     )
 
